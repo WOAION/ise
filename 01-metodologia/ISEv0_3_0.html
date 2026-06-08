@@ -1,0 +1,2956 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ISE v0.2.1 — Índice de Simbiosis Ecológica</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  :root {
+    --bg: #0e0f0f;
+    --bg-elevated: #161818;
+    --bg-card: #1c1e1e;
+    --bg-input: #222525;
+    --fg: #e8e6e1;
+    --fg-muted: #8a8880;
+    --fg-dim: #5a5850;
+    --accent: #c8a84e;
+    --accent-dim: rgba(200,168,78,0.15);
+    --accent-glow: rgba(200,168,78,0.3);
+    --green: #5cb87a;
+    --green-dim: rgba(92,184,122,0.12);
+    --red: #d45d5d;
+    --red-dim: rgba(212,93,93,0.12);
+    --blue: #5b9fd4;
+    --blue-dim: rgba(91,159,212,0.12);
+    --orange: #d4915b;
+    --orange-dim: rgba(212,145,91,0.12);
+    --border: #2a2c2c;
+    --border-light: #333636;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    --transition: 0.25s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    line-height: 1.65;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== FONDO ATMOSFÉRICO ===== */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -30%; left: -20%;
+    width: 70vw; height: 70vw;
+    background: radial-gradient(circle, rgba(200,168,78,0.04) 0%, transparent 65%);
+    pointer-events: none;
+    z-index: 0;
+    animation: drift 25s ease-in-out infinite alternate;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -20%; right: -15%;
+    width: 55vw; height: 55vw;
+    background: radial-gradient(circle, rgba(92,184,122,0.03) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+    animation: drift 30s ease-in-out infinite alternate-reverse;
+  }
+  @keyframes drift {
+    0% { transform: translate(0,0) scale(1); }
+    100% { transform: translate(40px, -30px) scale(1.08); }
+  }
+
+  /* ===== LAYOUT ===== */
+  .app-layout {
+    display: flex;
+    min-height: 100vh;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ===== SIDEBAR ===== */
+  .sidebar {
+    width: 280px;
+    min-width: 280px;
+    background: var(--bg-elevated);
+    border-right: 1px solid var(--border);
+    padding: 28px 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    transition: transform var(--transition);
+    z-index: 100;
+  }
+  .sidebar-header {
+    padding: 0 24px 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+  .sidebar-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .sidebar-logo .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--bg);
+    font-weight: 700;
+    font-size: 14px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .sidebar-logo span {
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: -0.5px;
+  }
+  .sidebar-version {
+    font-size: 11px;
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--accent-dim);
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-top: 6px;
+  }
+  .sidebar-nav { flex: 1; padding: 8px 12px; }
+  .nav-section-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--fg-dim);
+    padding: 16px 12px 6px;
+    font-weight: 600;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    color: var(--fg-muted);
+    cursor: pointer;
+    transition: all var(--transition);
+    font-size: 13.5px;
+    font-weight: 500;
+    text-decoration: none;
+    position: relative;
+  }
+  .nav-item:hover { color: var(--fg); background: rgba(255,255,255,0.04); }
+  .nav-item.active {
+    color: var(--accent);
+    background: var(--accent-dim);
+  }
+  .nav-item i { width: 18px; text-align: center; font-size: 13px; }
+  .nav-badge {
+    margin-left: auto;
+    font-size: 9px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+  }
+  .nav-badge.new { background: var(--accent-dim); color: var(--accent); }
+  .nav-badge.spec { background: var(--blue-dim); color: var(--blue); }
+
+  .sidebar-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--fg-dim);
+    line-height: 1.5;
+  }
+
+  /* ===== CONTENIDO PRINCIPAL ===== */
+  .main-content {
+    flex: 1;
+    padding: 40px 52px;
+    max-width: 920px;
+    min-width: 0;
+  }
+
+  /* ===== SECCIONES ===== */
+  .doc-section { display: none; animation: fadeUp 0.35s ease; }
+  .doc-section.active { display: block; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .doc-title {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    margin-bottom: 4px;
+    line-height: 1.2;
+  }
+  .doc-subtitle {
+    color: var(--fg-muted);
+    font-size: 15px;
+    margin-bottom: 28px;
+    font-weight: 400;
+  }
+
+  /* ===== BADGES DE VERSIÓN ===== */
+  .v-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+    vertical-align: middle;
+    margin-left: 6px;
+  }
+  .v-badge.v021 {
+    background: var(--green-dim);
+    color: var(--green);
+    border: 1px solid rgba(92,184,122,0.2);
+  }
+
+  /* ===== TARJETAS ===== */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 20px;
+    transition: border-color var(--transition);
+  }
+  .card:hover { border-color: var(--border-light); }
+  .card-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title i { color: var(--accent); font-size: 14px; }
+
+  /* ===== BLOQUES DE CÓDIGO / REFERENCIA ===== */
+  .ref-block {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-sm);
+    padding: 16px 20px;
+    margin: 14px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--fg-muted);
+    overflow-x: auto;
+  }
+  .ref-block strong { color: var(--fg); }
+
+  /* ===== ALERTAS ===== */
+  .alert {
+    padding: 14px 18px;
+    border-radius: var(--radius-sm);
+    margin: 14px 0;
+    font-size: 13.5px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    line-height: 1.6;
+  }
+  .alert i { margin-top: 3px; flex-shrink: 0; }
+  .alert.warning {
+    background: var(--orange-dim);
+    border: 1px solid rgba(212,145,91,0.2);
+    color: var(--orange);
+  }
+  .alert.success {
+    background: var(--green-dim);
+    border: 1px solid rgba(92,184,122,0.2);
+    color: var(--green);
+  }
+  .alert.info {
+    background: var(--blue-dim);
+    border: 1px solid rgba(91,159,212,0.2);
+    color: var(--blue);
+  }
+  .alert.danger {
+    background: var(--red-dim);
+    border: 1px solid rgba(212,93,93,0.2);
+    color: var(--red);
+  }
+
+  /* ===== TABLAS ===== */
+  .table-wrap {
+    overflow-x: auto;
+    margin: 14px 0;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  thead { background: var(--bg-input); }
+  th {
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--fg-muted);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--fg-muted);
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.015); }
+
+  /* ===== CHECKBOXES / TOGGLES ===== */
+  .check-cell {
+    width: 28px;
+    text-align: center;
+  }
+  .check-box {
+    width: 18px; height: 18px;
+    border: 2px solid var(--border-light);
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all var(--transition);
+    color: transparent;
+    font-size: 10px;
+  }
+  .check-box.checked {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+  }
+
+  /* ===== FORMULARIOS ===== */
+  .form-group { margin-bottom: 16px; }
+  .form-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--fg-muted);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .form-input, .form-textarea, .form-select {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    color: var(--fg);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13.5px;
+    transition: border-color var(--transition);
+    outline: none;
+  }
+  .form-input:focus, .form-textarea:focus, .form-select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+  }
+  .form-textarea { resize: vertical; min-height: 80px; }
+  .form-select { cursor: pointer; }
+  /* A3 — estado de error en inputs numéricos */
+  .form-input.input-error {
+    border-color: var(--red) !important;
+    box-shadow: 0 0 0 3px var(--red-dim) !important;
+  }
+  .input-error-msg {
+    font-size: 11.5px;
+    color: var(--red);
+    margin-top: 5px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .input-error-msg i { font-size: 10px; }
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .form-row-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px;
+  }
+
+  /* ===== BOTONES ===== */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: var(--radius-sm);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: all var(--transition);
+    text-decoration: none;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+  }
+  .btn-primary:hover {
+    background: #d4b45a;
+    box-shadow: 0 4px 16px var(--accent-glow);
+    transform: translateY(-1px);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--fg-muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover {
+    border-color: var(--fg-dim);
+    color: var(--fg);
+  }
+  .btn-sm { padding: 6px 14px; font-size: 12px; }
+
+  /* ===== DIMENSIONES GRID ===== */
+  .dim-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 20px 0;
+  }
+  .dim-card {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    transition: all var(--transition);
+    position: relative;
+    overflow: hidden;
+  }
+  .dim-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 3px;
+  }
+  .dim-card.d1::before { background: var(--green); }
+  .dim-card.d2::before { background: var(--blue); }
+  .dim-card.d3::before { background: var(--orange); }
+  .dim-card.d4::before { background: var(--accent); }
+  .dim-card:hover { border-color: var(--border-light); transform: translateY(-2px); }
+  .dim-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--fg-dim);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .dim-name {
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .dim-card.d1 .dim-name { color: var(--green); }
+  .dim-card.d2 .dim-name { color: var(--blue); }
+  .dim-card.d3 .dim-name { color: var(--orange); }
+  .dim-card.d4 .dim-name { color: var(--accent); }
+  .dim-desc {
+    font-size: 13px;
+    color: var(--fg-muted);
+    line-height: 1.6;
+  }
+
+  /* ===== SCORE DISPLAY ===== */
+  .score-display {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin: 24px 0;
+    padding: 24px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .score-circle {
+    width: 90px; height: 90px;
+    border-radius: 50%;
+    border: 4px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .score-circle svg {
+    position: absolute;
+    top: -4px; left: -4px;
+    width: 90px; height: 90px;
+    transform: rotate(-90deg);
+  }
+  .score-circle circle {
+    fill: none;
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+  .score-circle .track { stroke: var(--border); }
+  .score-circle .fill { stroke: var(--accent); transition: stroke-dashoffset 1s ease; }
+  .score-number {
+    font-size: 28px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--fg);
+    line-height: 1;
+    z-index: 1;
+  }
+  .score-max {
+    font-size: 10px;
+    color: var(--fg-dim);
+    font-family: 'JetBrains Mono', monospace;
+    z-index: 1;
+  }
+  .score-details { flex: 1; }
+  .score-dim-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+    font-size: 13px;
+  }
+  .score-dim-row:last-child { margin-bottom: 0; }
+  .score-dim-label { width: 90px; color: var(--fg-muted); font-weight: 500; }
+  .score-dim-bar {
+    flex: 1;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .score-dim-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.8s ease;
+  }
+  .score-dim-val {
+    width: 28px;
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    font-size: 12px;
+  }
+
+  /* ===== EVALUACIÓN RÁPIDA (Doc 05) ===== */
+  .eval-section {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .eval-header {
+    background: var(--bg-input);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: background var(--transition);
+  }
+  .eval-header:hover { background: rgba(255,255,255,0.04); }
+  .eval-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .eval-dim-tag {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .eval-dim-tag.d1 { background: var(--green-dim); color: var(--green); }
+  .eval-dim-tag.d2 { background: var(--blue-dim); color: var(--blue); }
+  .eval-dim-tag.d3 { background: var(--orange-dim); color: var(--orange); }
+  .eval-dim-tag.d4 { background: var(--accent-dim); color: var(--accent); }
+  .eval-dim-name { font-weight: 600; font-size: 14px; }
+  .eval-body { padding: 20px; }
+  /* B2 — sub-secciones D4 */
+  .eval-subheader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0 6px;
+    margin: 12px 0 4px;
+    border-top: 1px solid var(--border);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .eval-subheader:first-of-type { border-top: none; margin-top: 0; }
+  .eval-subheader-note {
+    font-size: 11px;
+    color: var(--fg-dim);
+    font-style: italic;
+    font-family: 'Space Grotesk', sans-serif;
+    text-transform: none;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+  .eval-criteria {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .eval-criteria:last-child { border-bottom: none; }
+  .eval-criteria-text { flex: 1; font-size: 13.5px; color: var(--fg-muted); }
+  .eval-score-btns {
+    display: flex;
+    gap: 4px;
+  }
+  .eval-score-btn {
+    width: 32px; height: 32px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--fg-dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .eval-score-btn:hover { border-color: var(--fg-dim); color: var(--fg); }
+  .eval-score-btn.selected {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+  }
+
+  /* ===== PREGUNTA REFLEXIVA (Doc 05) ===== */
+  .reflexive-box {
+    background: var(--accent-dim);
+    border: 1px dashed rgba(200,168,78,0.3);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-top: 24px;
+  }
+  .reflexive-box .label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .reflexive-box p {
+    font-size: 14px;
+    color: var(--fg);
+    font-weight: 500;
+    margin-bottom: 12px;
+  }
+  .reflexive-box textarea {
+    width: 100%;
+    background: rgba(0,0,0,0.2);
+    border: 1px solid rgba(200,168,78,0.2);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    color: var(--fg);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    resize: vertical;
+    min-height: 60px;
+    outline: none;
+  }
+  .reflexive-box textarea:focus {
+    border-color: var(--accent);
+  }
+
+  /* ===== LÍMITES ===== */
+  .limits-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 14px 0;
+  }
+  .limit-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px;
+    background: var(--bg-input);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+  .limit-item i {
+    color: var(--red);
+    font-size: 12px;
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+  .limit-item span {
+    font-size: 13px;
+    color: var(--fg-muted);
+    line-height: 1.5;
+  }
+
+  /* ===== ERRORES COMUNES ===== */
+  .error-item {
+    display: flex;
+    gap: 14px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .error-item:last-child { border-bottom: none; }
+  .error-num {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--red-dim);
+    color: var(--red);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .error-content { flex: 1; }
+  .error-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+  .error-desc { font-size: 13px; color: var(--fg-muted); margin-bottom: 8px; }
+  .error-response {
+    background: var(--green-dim);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-size: 12.5px;
+    color: var(--green);
+    font-style: italic;
+  }
+
+  /* ===== PASOS DE EVENTO ===== */
+  .step-list { counter-reset: step; }
+  .step-item {
+    counter-increment: step;
+    display: flex;
+    gap: 16px;
+    margin-bottom: 20px;
+    position: relative;
+  }
+  .step-item::before {
+    content: counter(step);
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--accent-dim);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .step-content { flex: 1; padding-top: 4px; }
+  .step-title { font-weight: 600; font-size: 14.5px; margin-bottom: 4px; }
+  .step-desc { font-size: 13px; color: var(--fg-muted); line-height: 1.6; }
+
+  /* ===== TAGS ===== */
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .tag-green { background: var(--green-dim); color: var(--green); }
+  .tag-blue { background: var(--blue-dim); color: var(--blue); }
+  .tag-orange { background: var(--orange-dim); color: var(--orange); }
+  .tag-accent { background: var(--accent-dim); color: var(--accent); }
+  .tag-red { background: var(--red-dim); color: var(--red); }
+
+  /* ===== SEPARADOR ===== */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+
+  /* ===== BIO BADGE v0.2.1 ===== */
+  .bio-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    background: var(--green-dim);
+    color: var(--green);
+    border: 1px solid rgba(92,184,122,0.2);
+  }
+
+  /* ===== TOAST ===== */
+  .toast-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .toast {
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-sm);
+    padding: 12px 18px;
+    font-size: 13px;
+    color: var(--fg);
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    animation: toastIn 0.3s ease, toastOut 0.3s ease 2.7s forwards;
+    max-width: 340px;
+  }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(16px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes toastOut {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(8px); }
+  }
+
+  /* ===== HAMBURGUESA MÓVIL ===== */
+  .mobile-toggle {
+    display: none;
+    position: fixed;
+    top: 16px; left: 16px;
+    z-index: 200;
+    width: 42px; height: 42px;
+    border-radius: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--fg);
+    font-size: 18px;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+  }
+  .sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 90;
+  }
+
+  /* ===== TRAZABILIDAD BIDIRECCIONAL (v0.2.1) ===== */
+  .trace-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--accent);
+    font-size: 12.5px;
+    font-family: 'JetBrains Mono', monospace;
+    text-decoration: none;
+    padding: 4px 10px;
+    background: var(--accent-dim);
+    border-radius: 4px;
+    border: 1px solid rgba(200,168,78,0.15);
+    transition: all var(--transition);
+    cursor: pointer;
+  }
+  .trace-link:hover {
+    background: rgba(200,168,78,0.25);
+    border-color: rgba(200,168,78,0.3);
+  }
+  .trace-arrow {
+    color: var(--fg-dim);
+    font-size: 16px;
+    margin: 0 8px;
+  }
+
+  .bidir-flow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 16px;
+    background: var(--bg-input);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    margin: 14px 0;
+  }
+
+  /* ===== BIO COLUMNA HIGHLIGHT (v0.2.1) ===== */
+  th.bio-col {
+    background: var(--green-dim);
+    color: var(--green);
+  }
+  td.bio-col {
+    text-align: center;
+  }
+
+  /* ===================================================================
+     IMPRESIÓN — v0.2.1: Solo la Ficha de Evaluación Rápida en A4
+     =================================================================== */
+  @media print {
+    /* Ocultar todo por defecto */
+    body {
+      background: white !important;
+      color: #1a1a1a !important;
+      font-size: 11pt;
+    }
+    body::before, body::after { display: none !important; }
+
+    .sidebar,
+    .sidebar-overlay,
+    .mobile-toggle,
+    .toast-container,
+    .app-layout > .main-content > *:not(.doc-section),
+    .doc-section:not(#sec-05) {
+      display: none !important;
+    }
+
+    /* Mostrar solo la sección de evaluación rápida */
+    #sec-05 {
+      display: block !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      animation: none !important;
+    }
+
+    .main-content {
+      padding: 0 !important;
+      max-width: 100% !important;
+    }
+
+    .doc-title {
+      font-size: 18pt !important;
+      color: #1a1a1a !important;
+      margin-bottom: 2mm !important;
+      border-bottom: 2px solid #333 !important;
+      padding-bottom: 3mm !important;
+    }
+    .doc-subtitle {
+      font-size: 10pt !important;
+      color: #555 !important;
+      margin-bottom: 5mm !important;
+    }
+
+    .card {
+      background: white !important;
+      border: 1px solid #ccc !important;
+      box-shadow: none !important;
+      break-inside: avoid;
+      page-break-inside: avoid;
+      margin-bottom: 4mm !important;
+      padding: 3mm !important;
+    }
+    .card-title {
+      color: #1a1a1a !important;
+      font-size: 12pt !important;
+    }
+    .card-title i { color: #666 !important; }
+
+    .eval-section {
+      border: 1px solid #bbb !important;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .eval-header {
+      background: #f0f0f0 !important;
+      color: #1a1a1a !important;
+    }
+    .eval-dim-tag {
+      color: #333 !important;
+      border: 1px solid #999 !important;
+      background: #e8e8e8 !important;
+    }
+    .eval-dim-name { color: #1a1a1a !important; }
+    .eval-body { padding: 2mm 3mm !important; }
+    .eval-criteria-text { color: #333 !important; }
+    .eval-score-btn {
+      border: 1px solid #999 !important;
+      color: #666 !important;
+      width: 7mm !important;
+      height: 7mm !important;
+    }
+
+    .reflexive-box {
+      background: #f9f6ee !important;
+      border-color: #c8a84e !important;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .reflexive-box .label { color: #8a7030 !important; }
+    .reflexive-box p { color: #1a1a1a !important; }
+    .reflexive-box textarea {
+      border: 1px solid #ccc !important;
+      background: white !important;
+      color: #333 !important;
+    }
+
+    .form-group { margin-bottom: 3mm !important; }
+    .form-label { color: #555 !important; font-size: 9pt !important; }
+    .form-input, .form-textarea, .form-select {
+      background: white !important;
+      border: 1px solid #bbb !important;
+      color: #1a1a1a !important;
+      font-size: 10pt !important;
+    }
+
+    .score-display {
+      background: #f5f5f5 !important;
+      border: 1px solid #bbb !important;
+      box-shadow: none !important;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .score-number { color: #1a1a1a !important; }
+    .score-dim-label { color: #555 !important; }
+    .score-dim-bar { background: #ddd !important; }
+
+    .btn { display: none !important; }
+    .v-badge { display: none !important; }
+    .alert { display: none !important; }
+
+    /* Márgenes A4 */
+    @page {
+      size: A4;
+      margin: 15mm 18mm;
+    }
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 860px) {
+    .mobile-toggle { display: flex; }
+    .sidebar {
+      position: fixed;
+      left: 0; top: 0;
+      transform: translateX(-100%);
+      z-index: 150;
+      box-shadow: var(--shadow);
+    }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-overlay.visible { display: block; }
+    .main-content { padding: 60px 20px 40px; }
+    .dim-grid { grid-template-columns: 1fr; }
+    .limits-grid { grid-template-columns: 1fr; }
+    .form-row, .form-row-3 { grid-template-columns: 1fr; }
+    .bidir-flow { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Botón hamburguesa móvil -->
+<button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Menú">
+  <i class="fas fa-bars"></i>
+</button>
+<div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<div class="app-layout">
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <div class="logo-icon">ISE</div>
+        <span>Simbiosis</span>
+      </div>
+      <div class="sidebar-version">v0.2.1 — WOAION</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Fundamentos</div>
+      <a class="nav-item active" data-target="sec-01" onclick="navigateTo('sec-01')">
+        <i class="fas fa-compass"></i> Declaración de intención
+      </a>
+      <a class="nav-item" data-target="sec-02" onclick="navigateTo('sec-02')">
+        <i class="fas fa-passport"></i> Pasaporte ISE
+        <span class="nav-badge new">v0.2.1</span>
+      </a>
+      <a class="nav-item" data-target="sec-03" onclick="navigateTo('sec-03')">
+        <i class="fas fa-flask"></i> Ejemplo completo
+        <span class="nav-badge new">v0.2.1</span>
+      </a>
+
+      <div class="nav-section-label">Ciclo de vida</div>
+      <a class="nav-item" data-target="sec-04" onclick="navigateTo('sec-04')">
+        <i class="fas fa-skull"></i> Certificado defunción
+        <span class="nav-badge new">v0.2.1</span>
+      </a>
+      <a class="nav-item" data-target="sec-07" onclick="navigateTo('sec-07')">
+        <i class="fas fa-bolt"></i> Eventos ISE
+      </a>
+
+      <div class="nav-section-label">Herramientas</div>
+      <a class="nav-item" data-target="sec-05" onclick="navigateTo('sec-05')">
+        <i class="fas fa-clipboard-check"></i> Evaluación rápida
+        <span class="nav-badge new">v0.2.1</span>
+      </a>
+
+      <div class="nav-section-label">Referencia</div>
+      <a class="nav-item" data-target="sec-06" onclick="navigateTo('sec-06')">
+        <i class="fas fa-book"></i> Glosario y fórmulas
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      ISE es un índice interno, abierto y no normativo de la comunidad WOAION. No reemplaza certificaciones externas.
+    </div>
+  </aside>
+
+  <!-- ===== CONTENIDO PRINCIPAL ===== -->
+  <main class="main-content">
+
+    <!-- ================================================================
+         DOC 01 — DECLARACIÓN DE INTENCIÓN
+         ================================================================ -->
+    <section class="doc-section active" id="sec-01">
+      <h1 class="doc-title">Declaración de intención</h1>
+      <p class="doc-subtitle">El ISE como compás de diseño, no como etiqueta a posteriori.</p>
+
+      <div class="card">
+        <div class="card-title"><i class="fas fa-bullseye"></i> Para qué existe el ISE</div>
+        <p style="font-size:14px;color:var(--fg-muted);line-height:1.7;">
+          El Índice de Simbiosis Ecológica (ISE) es una herramienta de <strong style="color:var(--fg)">diseño anticipado</strong>.
+          Se utiliza <strong style="color:var(--fg)">antes</strong> de construir un objeto, como brújula para tomar decisiones
+          de materiales, reparabilidad, planificación de fin de vida y trazabilidad. El ISE no es una certificación,
+          ni un sello comercial, ni un sustituto de análisis de huella de carbono. Es un acuerdo interno de la comunidad
+          WOAION para hablar de objetos con un lenguaje compartido.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><i class="fas fa-route"></i> Cómo se usa en el flujo de diseño</div>
+        <div class="step-list">
+          <div class="step-item">
+            <div class="step-content">
+              <div class="step-title">Estimar el ISE objetivo</div>
+              <div class="step-desc">Antes de cortar, imprimir o soldar, el diseñador completa la Ficha de Evaluación Rápida (Doc 05) y estima un ISE objetivo. Ese número guía las decisiones de materiales y geometría.</div>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-content">
+              <div class="step-title">Construir con el compás activo</div>
+              <div class="step-desc">Durante la fabricación, el pasaporte ISE (Doc 02) se va llenando con datos reales: materiales efectivamente usados, decisiones de diseño tomadas, mapa de origen de cada componente.</div>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-content">
+              <div class="step-title">Registrar el ISE real</div>
+              <div class="step-desc">Al finalizar, se compara el ISE estimado con el ISE real. La brecha es un dato de aprendizaje, no un castigo.</div>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-content">
+              <div class="step-title">Cerrar el ciclo</div>
+              <div class="step-desc">Cuando el objeto llega a su fin de vida, el Certificado de Defunción (Doc 04) registra qué se reutiliza, qué se recicla y qué se pierde. El ISE Póstumo mide la circularidad real.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><i class="fas fa-shield-halved"></i> Límites conscientes del ISE</div>
+        <p style="font-size:13.5px;color:var(--fg-muted);margin-bottom:14px;">
+          El ISE mide <strong style="color:var(--fg)">objetos</strong>, no procesos. Es honesto sobre lo que no cubre:
+        </p>
+        <div class="limits-grid">
+          <div class="limit-item">
+            <i class="fas fa-xmark"></i>
+            <span>No mide proceso de fabricación (energía del taller, eficiencia de máquinas)</span>
+          </div>
+          <div class="limit-item">
+            <i class="fas fa-xmark"></i>
+            <span>No es huella de carbono (no calcula emisiones de CO₂ en kg)</span>
+          </div>
+          <div class="limit-item">
+            <i class="fas fa-xmark"></i>
+            <span>No es una certificación oficial (no hay auditoría externa)</span>
+          </div>
+          <div class="limit-item">
+            <i class="fas fa-xmark"></i>
+            <span>No sustituye normativas legales (RoHS, REACH, etc.)</span>
+          </div>
+          <div class="limit-item">
+            <i class="fas fa-xmark"></i>
+            <span>No mide toxicidad específica de materiales (solo origen y reciclabilidad)</span>
+          </div>
+          <div class="limit-item">
+            <i class="fas fa-xmark"></i>
+            <span>No compara objetos de categorías diferentes (un sensor vs. una silla)</span>
+          </div>
+        </div>
+        <div class="alert info" style="margin-top:16px;">
+          <i class="fas fa-lightbulb"></i>
+          <span>Los ámbitos no cubiertos pueden abordarse mediante <strong>índices satélite</strong> independientes (ISE de proceso, ISE energético, etc.) que se enlazan desde el pasaporte sin modificar el ISE Core.</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><i class="fas fa-cube"></i> Arquitectura modular</div>
+        <p style="font-size:14px;color:var(--fg-muted);line-height:1.7;">
+          El sistema ISE se estructura en capas:
+        </p>
+        <div class="ref-block">
+<strong>ISE Core</strong> → Índice central del objeto (4 dimensiones: D1 Materiales, D2 Reparabilidad, D3 Muerte diseñada, D4 Trazabilidad). Rango 0–100.
+
+<strong>Índices satélite</strong> → Módulos opcionales enlazables desde el pasaporte vía URL:
+  · ISE-Proceso (eficiencia del taller)
+  · ISE-Bio (transición a biopolímeros)
+  · ISE-Energético (consumo en uso)
+  · ... futuros según necesidades de la comunidad
+
+<strong>Regla clave:</strong> Las contradicciones entre índices son <em>diagnóstico</em>, no error.
+Ejemplo: ISE Core 70, ISE-Proceso 45 → el objeto está bien diseñado pero se fabricó ineficientemente.
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         DOC 02 — PASAPORTE ISE (PLANTILLA)
+         ================================================================ -->
+    <section class="doc-section" id="sec-02">
+      <h1 class="doc-title">Pasaporte ISE <span class="v-badge v021">v0.2.1</span></h1>
+      <p class="doc-subtitle">Plantilla completa para registrar un objeto bajo el sistema ISE.</p>
+
+      <div class="alert success">
+        <i class="fas fa-circle-check"></i>
+        <span><strong>v0.2.1:</strong> Añadida columna "¿Biopolímero?" en el inventario de materiales para recolectar datos de migración hacia biopolímeros sin alterar la fórmula del ISE Core.</span>
+      </div>
+
+      <!-- METADATOS -->
+      <div class="card">
+        <div class="card-title"><i class="fas fa-fingerprint"></i> Metadatos del objeto</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">ID Objeto</label>
+            <input class="form-input" id="p-id" type="text" placeholder="WOAION-XXXX-XXXX">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nombre del objeto</label>
+            <input class="form-input" id="p-nombre" type="text" placeholder="Ej: Sensor de humedad v3">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Diseñador / Fabricante</label>
+            <input class="form-input" id="p-disenador" type="text" placeholder="Nombre o alias">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Fecha de nacimiento</label>
+            <input class="form-input" id="p-fecha" type="date">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Descripción breve</label>
+          <textarea class="form-textarea" id="p-desc" rows="2" placeholder="¿Qué es? ¿Para qué sirve?"></textarea>
+        </div>
+      </div>
+
+      <!-- INVENTARIO DE MATERIALES -->
+      <div class="card">
+        <div class="card-title">
+          <i class="fas fa-boxes-stacked"></i> Inventario de materiales y componentes
+          <span class="v-badge v021">col. biopolímero</span>
+        </div>
+        <p style="font-size:13px;color:var(--fg-muted);margin-bottom:14px;">
+          Registrar cada componente o material significativo.
+          <br><br>
+          <strong style="color:var(--fg);">Columna "Origen":</strong> indica la procedencia del material en términos de circularidad (Virgen, Reciclado, Reutilizado, Biológico). <strong>Esta columna sí afecta D1</strong> — si la suma de masa de filas marcadas como Reciclado, Reutilizado o Biológico alcanza el ≥50% del total, se cumplen los 10 puntos del primer criterio de D1.
+          <br><br>
+          <strong style="color:var(--fg);">Columna "¿Biopolímero?":</strong> registra si un polímero es de origen biológico (PLA de maíz, PHA, almidón, etc.). <strong>Esta columna no afecta el ISE Core</strong> — es recolección de datos para el futuro índice satélite <em>ISE-Bio</em>.
+        </p>
+
+        <div class="table-wrap">
+          <table id="inventory-table">
+            <thead>
+              <tr>
+                <th style="width:36px">#</th>
+                <th>Componente</th>
+                <th>Material</th>
+                <th>Cantidad</th>
+                <th>Masa (g)</th>
+                <!-- v0.2.1: Nueva columna -->
+                <th class="bio-col" style="width:100px;" title="Solo para ISE-Bio (futuro). No afecta el ISE Core.">¿Biopolímero? <span class="v-badge v021">ISE-Bio</span></th>
+                <th>Origen</th>
+                <th style="width:140px;">ID objeto de origen</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="color:var(--fg-dim);font-family:'JetBrains Mono',monospace;font-size:11px;">1</td>
+                <td><input class="form-input" style="min-width:120px;" type="text" placeholder="Carcasa"></td>
+                <td><input class="form-input" style="min-width:100px;" type="text" placeholder="PLA"></td>
+                <td><input class="form-input" style="width:60px;text-align:center;" type="number" value="1"></td>
+                <td><input class="form-input" style="width:80px;text-align:right;" type="number" placeholder="45"></td>
+                <!-- v0.2.1: Campo biopolímero -->
+                <td class="bio-col">
+                  <select class="form-select" style="width:80px;text-align:center;font-size:12px;">
+                    <option value="">—</option>
+                    <option value="si">Sí</option>
+                    <option value="no">No</option>
+                    <option value="na">N/A</option>
+                  </select>
+                </td>
+                <td>
+                  <select class="form-select" style="min-width:110px;">
+                    <option value="">Seleccionar...</option>
+                    <option value="virgen">Virgen</option>
+                    <option value="reciclado">Reciclado</option>
+                    <option value="reutilizado">Reutilizado</option>
+                    <option value="bio">Biológico</option>
+                  </select>
+                </td>
+                <td><input class="form-input" style="font-family:'JetBrains Mono',monospace;font-size:11px;" type="text" placeholder="WOAION-..."></td>
+              </tr>
+              <tr>
+                <td style="color:var(--fg-dim);font-family:'JetBrains Mono',monospace;font-size:11px;">2</td>
+                <td><input class="form-input" style="min-width:120px;" type="text" placeholder="PCB"></td>
+                <td><input class="form-input" style="min-width:100px;" type="text" placeholder="FR4"></td>
+                <td><input class="form-input" style="width:60px;text-align:center;" type="number" value="1"></td>
+                <td><input class="form-input" style="width:80px;text-align:right;" type="number" placeholder="12"></td>
+                <td class="bio-col">
+                  <select class="form-select" style="width:80px;text-align:center;font-size:12px;">
+                    <option value="">—</option>
+                    <option value="si">Sí</option>
+                    <option value="no">No</option>
+                    <option value="na">N/A</option>
+                  </select>
+                </td>
+                <td>
+                  <select class="form-select" style="min-width:110px;">
+                    <option value="">Seleccionar...</option>
+                    <option value="virgen">Virgen</option>
+                    <option value="reciclado">Reciclado</option>
+                    <option value="reutilizado">Reutilizado</option>
+                    <option value="bio">Biológico</option>
+                  </select>
+                </td>
+                <td><input class="form-input" style="font-family:'JetBrains Mono',monospace;font-size:11px;" type="text" placeholder="WOAION-..."></td>
+              </tr>
+              <tr>
+                <td style="color:var(--fg-dim);font-family:'JetBrains Mono',monospace;font-size:11px;">3</td>
+                <td><input class="form-input" style="min-width:120px;" type="text" placeholder="Tornillos M3"></td>
+                <td><input class="form-input" style="min-width:100px;" type="text" placeholder="Acero inox"></td>
+                <td><input class="form-input" style="width:60px;text-align:center;" type="number" value="4"></td>
+                <td><input class="form-input" style="width:80px;text-align:right;" type="number" placeholder="3"></td>
+                <td class="bio-col">
+                  <select class="form-select" style="width:80px;text-align:center;font-size:12px;">
+                    <option value="">—</option>
+                    <option value="si">Sí</option>
+                    <option value="no">No</option>
+                    <option value="na">N/A</option>
+                  </select>
+                </td>
+                <td>
+                  <select class="form-select" style="min-width:110px;">
+                    <option value="">Seleccionar...</option>
+                    <option value="virgen">Virgen</option>
+                    <option value="reciclado">Reciclado</option>
+                    <option value="reutilizado">Reutilizado</option>
+                    <option value="bio">Biológico</option>
+                  </select>
+                </td>
+                <td><input class="form-input" style="font-family:'JetBrains Mono',monospace;font-size:11px;" type="text" placeholder="WOAION-..."></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:10px;">
+          <button class="btn btn-ghost btn-sm" onclick="addInventoryRow()"><i class="fas fa-plus"></i> Agregar fila</button>
+        </div>
+      </div>
+
+      <!-- EVALUACIÓN POR DIMENSIONES -->
+      <div class="card">
+        <div class="card-title"><i class="fas fa-sliders"></i> Evaluación por dimensiones</div>
+        <div class="dim-grid">
+          <div class="dim-card d1">
+            <div class="dim-label">D1</div>
+            <div class="dim-name">Materiales</div>
+            <div class="dim-desc">Evaluación por umbrales: ¿al menos el 50% de la masa es reciclada, reutilizada o biológica? ¿Sin tóxicos difíciles? ¿Separable a mano? Cada umbral otorga puntos fijos, no proporcionales.</div>
+            <div style="margin-top:12px;">
+              <label class="form-label">Puntuación (0–25)</label>
+              <input class="form-input" id="p-d1" type="number" min="0" max="25" placeholder="0-25" style="width:100px;" oninput="validateDimInput(this)">
+              <div class="input-error-msg" id="p-d1-err" style="display:none;"><i class="fas fa-triangle-exclamation"></i><span></span></div>
+            </div>
+          </div>
+          <div class="dim-card d2">
+            <div class="dim-label">D2</div>
+            <div class="dim-name">Reparabilidad</div>
+            <div class="dim-desc">Accesibilidad de componentes, uso de estándares, documentación de reparación.</div>
+            <div style="margin-top:12px;">
+              <label class="form-label">Puntuación (0–25)</label>
+              <input class="form-input" id="p-d2" type="number" min="0" max="25" placeholder="0-25" style="width:100px;" oninput="validateDimInput(this)">
+              <div class="input-error-msg" id="p-d2-err" style="display:none;"><i class="fas fa-triangle-exclamation"></i><span></span></div>
+            </div>
+          </div>
+          <div class="dim-card d3">
+            <div class="dim-label">D3</div>
+            <div class="dim-name">Muerte diseñada</div>
+            <div class="dim-desc">Planificación explícita del fin de vida: desmontaje, separación de materiales, reutilización.</div>
+            <div style="margin-top:12px;">
+              <label class="form-label">Puntuación (0–25)</label>
+              <input class="form-input" id="p-d3" type="number" min="0" max="25" placeholder="0-25" style="width:100px;" oninput="validateDimInput(this)">
+              <div class="input-error-msg" id="p-d3-err" style="display:none;"><i class="fas fa-triangle-exclamation"></i><span></span></div>
+            </div>
+          </div>
+          <div class="dim-card d4">
+            <div class="dim-label">D4</div>
+            <div class="dim-name">Trazabilidad</div>
+            <div class="dim-desc">
+              <strong>D4-a (0–18):</strong> Calidad del mapa de origen — identificación de componentes y enlaces a pasaportes previos. Se evalúa una vez, al nacer.<br>
+              <strong>D4-b (0–7):</strong> Evolución de diseño — documentación de modificaciones conscientes. Solo cuentan mejoras de diseño, no fallos ni reparaciones.
+            </div>
+            <div style="margin-top:12px;">
+              <label class="form-label">Puntuación total D4 (0–25)</label>
+              <input class="form-input" id="p-d4" type="number" min="0" max="25" placeholder="0-25" style="width:100px;" oninput="validateDimInput(this)">
+              <div class="input-error-msg" id="p-d4-err" style="display:none;"><i class="fas fa-triangle-exclamation"></i><span></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MAPA DE ORIGEN -->
+      <div class="card">
+        <div class="card-title"><i class="fas fa-diagram-project"></i> Mapa de origen</div>
+        <div class="form-group">
+          <label class="form-label">Descripción del árbol de procedencia</label>
+          <textarea class="form-textarea" id="p-mapa" rows="3" placeholder="Describir de dónde vienen los componentes clave. Si hay componentes reutilizados de otros objetos ISE, enlazar sus pasaportes aquí."></textarea>
+        </div>
+      </div>
+
+      <!-- NOTAS -->
+      <div class="card">
+        <div class="card-title"><i class="fas fa-sticky-note"></i> Notas del diseñador</div>
+        <div class="form-group">
+          <textarea class="form-textarea" id="p-notas" rows="3" placeholder="Decisiones de diseño relevantes, compromisos tomados, lecciones aprendidas durante la fabricación..."></textarea>
+        </div>
+      </div>
+
+      <!-- ISE TOTAL EN TIEMPO REAL (A4) -->
+      <div class="card" id="p-ise-card">
+        <div class="card-title"><i class="fas fa-chart-bar"></i> ISE Total <span class="v-badge v021">en vivo</span></div>
+        <div class="score-display">
+          <div class="score-circle">
+            <svg viewBox="0 0 90 90">
+              <circle class="track" cx="45" cy="45" r="40" />
+              <circle class="fill" id="p-arc-fill" cx="45" cy="45" r="40"
+                stroke-dasharray="251.3"
+                stroke-dashoffset="251.3" />
+            </svg>
+            <span class="score-number" id="p-ise-total">0</span>
+            <span class="score-max">/100</span>
+          </div>
+          <div class="score-details">
+            <div class="score-dim-row">
+              <span class="score-dim-label" style="color:var(--green);">D1 Materiales</span>
+              <div class="score-dim-bar"><div class="score-dim-fill" id="p-bar-d1" style="width:0%;background:var(--green);"></div></div>
+              <span class="score-dim-val" style="color:var(--green);" id="p-val-d1">0</span>
+            </div>
+            <div class="score-dim-row">
+              <span class="score-dim-label" style="color:var(--blue);">D2 Reparab.</span>
+              <div class="score-dim-bar"><div class="score-dim-fill" id="p-bar-d2" style="width:0%;background:var(--blue);"></div></div>
+              <span class="score-dim-val" style="color:var(--blue);" id="p-val-d2">0</span>
+            </div>
+            <div class="score-dim-row">
+              <span class="score-dim-label" style="color:var(--orange);">D3 Muerte</span>
+              <div class="score-dim-bar"><div class="score-dim-fill" id="p-bar-d3" style="width:0%;background:var(--orange);"></div></div>
+              <span class="score-dim-val" style="color:var(--orange);" id="p-val-d3">0</span>
+            </div>
+            <div class="score-dim-row">
+              <span class="score-dim-label" style="color:var(--accent);">D4 Trazab.</span>
+              <div class="score-dim-bar"><div class="score-dim-fill" id="p-bar-d4" style="width:0%;background:var(--accent);"></div></div>
+              <span class="score-dim-val" style="color:var(--accent);" id="p-val-d4">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EXPORTAR PASAPORTE -->
+      <div class="card" style="border-color:rgba(200,168,78,0.25);">
+        <div class="card-title"><i class="fas fa-file-export" style="color:var(--accent);"></i> Exportar pasaporte <span class="v-badge v021">v0.3</span></div>
+        <p style="font-size:13px;color:var(--fg-muted);margin-bottom:16px;">
+          Genera un archivo <code style="background:var(--bg-input);padding:1px 6px;border-radius:4px;font-size:12px;">.md</code> con todos los datos del pasaporte, listo para subir a un Gist, repositorio o archivo local.
+        </p>
+        <button class="btn btn-primary" onclick="exportPassport()">
+          <i class="fas fa-download"></i> Exportar pasaporte .md
+        </button>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         DOC 03 — EJEMPLO COMPLETO
+         ================================================================ -->
+    <section class="doc-section" id="sec-03">
+      <h1 class="doc-title">Ejemplo completo <span class="v-badge v021">v0.2.1</span></h1>
+      <p class="doc-subtitle">Pasaporte ISE poblado para un objeto real: sensor de humedad de suelo v3.</p>
+
+      <div class="alert success">
+        <i class="fas fa-circle-check"></i>
+        <span><strong>v0.2.1:</strong> El ejemplo incluye la columna "¿Biopolímero?" con datos de muestra para mostrar cómo se registra en la práctica.</span>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><i class="fas fa-fingerprint"></i> Metadatos</div>
+        <div class="ref-block">
+<strong>ID:</strong> WOAION-SENS-0042
+<strong>Nombre:</strong> Sensor de humedad de suelo v3
+<strong>Diseñador:</strong> @marta_woaion
+<strong>Fecha de nacimiento:</strong> 2025-01-15
+<strong>Descripción:</strong> Sensor capacitivo de humedad para huerto urbano. Transmite datos por LoRa a gateway central. Alimentado por panel solar mini.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><i class="fas fa-boxes-stacked"></i> Inventario de materiales <span class="v-badge v021">ejemplo bio</span></div>
+        <p style="font-size:12px;color:var(--fg-muted);margin-bottom:12px;font-style:italic;">
+          <strong style="color:var(--fg);font-style:normal;">Origen</strong> = afecta D1 (cuenta para el umbral ≥50% de masa circular).
+          <strong style="color:var(--fg);font-style:normal;">¿Biopolímero?</strong> = no afecta D1 — es datos para el futuro ISE-Bio satélite.
+          Un PLA de maíz marcado como "Biológico" en Origen <em>sí</em> cuenta para D1; la columna biopolímero es solo información adicional.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Componente</th>
+                <th>Material</th>
+                <th>Cant.</th>
+                <th>Masa (g)</th>
+                <th class="bio-col" title="Solo para ISE-Bio (futuro). No afecta el ISE Core.">¿Biopolímero? <span style="font-size:10px;opacity:0.6;">ISE-Bio</span></th>
+                <th title="Esta columna sí afecta D1: filas Reciclado/Reutilizado/Biológico cuentan para el umbral ≥50%">Origen ⓘ</th>
+                <th>ID objeto de origen</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--fg-dim);">1</td>
+                <td style="color:var(--fg);">Carcasa superior</td>
+                <td>PLA</td>
+                <td style="text-align:center;">1</td>
+                <td style="text-align:right;font-family:'JetBrains Mono',monospace;">32</td>
+                <td class="bio-col"><span class="bio-badge"><i class="fas fa-leaf"></i> Sí</span></td>
+                <td><span class="tag tag-green">Biológico</span></td>
+                <td style="font-family:'JetBrains Mono',monospace;font-size:11px;">—</td>
+              </tr>
+              <tr>
+                <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--fg-dim);">2</td>
+                <td style="color:var(--fg);">Carcasa inferior</td>
+                <td>PETG</td>
+                <td style="text-align:center;">1</td>
+                <td style="text-align:right;font-family:'JetBrains Mono',monospace;">28</td>
+                <td class="bio-col"><span style="color:var(--fg-dim);font-size:12px;">No</span></td>
+                <td><span class="tag tag-orange">Reutilizado</span></td>
+                <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent);">WOAION-SENS-0031</td>
+              </tr>
+              <tr>
+                <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--fg-dim);">3</td>
+                <td style="color:var(--fg);">PCB sensor</td>
+                <td>FR4</td>
+                <td style="text-align:center;">1</td>
+                <td style="text-align:right;font-family:'JetBrains Mono',monospace;">8</td>
+                <td class="bio-col"><span style="color:var(--fg-dim);font-size:12px;">N/A</span></td>
+                <td><span class="tag tag-blue">Virgen</span></td>
+                <td style="font-family:'JetBrains Mono',monospace;font-size:11px;">—</td>
+              </tr>
+              <tr>
+                <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--fg-dim);">4</td>
+                <td style="color:var(--fg);">Sondas capacitivas</td>
+                <td>Cobre + epoxi</td>
+                <td style="text-align:center;">2</td>
+                <td style="text-align:right;font-family:'JetBrains Mono',monospace;">6</td>
+                <td class="bio-col"><span style="color:var(--fg-dim);font-size:12px;">N/A</span></td>
+                <td><span class="tag tag-blue">Virgen</span></td>
+                <td style="font-family:'JetBrains Mono',monospace;font-size:11px;">—</td>
+              </tr>
+              <tr>
+                <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--fg-dim);">5</td>
+                <td style="color:var(--fg);">Tornillos M2x8</td>
+                <td>Acero inox.</td>
+                <td style="text-align:center;">4</td>
+                <td style="text-align:right;font-family:'JetBrains Mono',monospace;">2</td>
+                <td class="bio-col"><span style="color:var(--fg-dim);font-size:12px;">N/A</span></td>
+                <td><span class="tag tag-green">Reciclado</span></td>
+                <td style="font-family:'JetBrains Mono',monospace;font-size:11px;">—</td>
+              </tr>
+              <tr>
+                <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--fg-dim);">6</td>
+                <td style="color:var(--fg);">Sello de goma</td>
+                <td>TPU</td>
+                <td style="text-align:center;">1</td>
+                <td style="text-align:right;font-family:'JetBrains Mono',monospace;">4</td>
+                <td class="bio-col"><span style="color:var(--fg-dim);font-size:12px;">No</span></td>
+                <td><span class="tag tag-blue">Virgen</span></td>
+                <td style="font-family:'JetBrains Mono',monospace;font-size:11px;">—</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr style="background:var(--bg-input);">
+                <td colspan="4" style="font-weight:600;color:var(--fg);text-align:right;padding-right:14px;">Masa total:</td>
+                <td style="text-align:right;font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--fg);">80 g</td>
+                <td class="bio-col" colspan="3"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><i class="fas fa-chart-bar"></i> Puntuación ISE</div>
+        <div class="score-display" id="example-score">
+          <div class="score-circle">
+            <svg viewBox="0 0 90 90">
+              <circle class="track" cx="45" cy="45" r="40" />
+              <circle class="fill" cx="45" cy="45" r="40"
+                stroke-dasharray="251.3"
+                stroke-dashoffset="75.4" />
+            </svg>
+            <span class="score-number">70</span>
+            <span class="score-max">/100</span>
+          </div>
+          <div class="score-details">
+            <div class="score-dim-row">
+              <span class="score-dim-label" style="color:var(--green);">D1 Materiales</span>
+              <div class="score-dim-bar"><div class="score-dim-fill" style="width:60%;background:var(--green);"></div></div>
+              <span class="score-dim-val" style="color:var(--green);">15</span>
+            </div>
+            <div class="score-dim-row">
+              <span class="score-dim-label" style="color:var(--blue);">D2 Reparab.</span>
+              <div class="score-dim-bar"><div class="score-dim-fill" style="width:76%;background:var(--blue);"></div></div>
+              <span class="score-dim-val" style="color:var(--blue);">19</span>
+            </div>
+            <div class="score-dim-row">
+              <span class="score-dim-label" style="color:var(--orange);">D3 Muerte</span>
+              <div class="score-dim-bar"><div class="score-dim-fill" style="width:72%;background:var(--orange);"></div></div>
+              <span class="score-dim-val" style="color:var(--orange);">18</span>
+            </div>
+            <div class="score-dim-row">
+              <span class="score-dim-label" style="color:var(--accent);">D4 Trazab.</span>
+              <div class="score-dim-bar"><div class="score-dim-fill" style="width:72%;background:var(--accent);"></div></div>
+              <span class="score-dim-val" style="color:var(--accent);">18</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><i class="fas fa-diagram-project"></i> Mapa de origen</div>
+        <div class="ref-block">
+La carcasa inferior (PETG, 28g) proviene del objeto <strong>WOAION-SENS-0031</strong> (sensor v2 que fue destruido por impacto).
+Se recuperó intacta, se lijó y se reutilizó sin modificación geométrica.
+El PLA de la carcasa superior es <strong>PLA de maíz</strong> (biopolímero), primera prueba de migración a materiales biológicos.
+Los tornillos provienen de un lote de acero inoxidable recuperado de electrónica de desecho.
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         DOC 04 — CERTIFICADO DE DEFUNCIÓN
+         ================================================================ -->
+    <section class="doc-section" id="sec-04">
+      <h1 class="doc-title">Certificado de Defunción ISE <span class="v-badge v021">v0.2.1</span></h1>
+      <p class="doc-subtitle">Registro del fin de vida y destino de cada componente.</p>
+
+      <div class="alert success">
+        <i class="fas fa-circle-check"></i>
+        <span><strong>v0.2.1:</strong> Implementada trazabilidad bidireccional obligatoria. Cuando un componente se reutiliza en un nuevo objeto, ambos pasaportes deben enlazarse mutuamente para evitar eslabones perdidos.</span>
+      </div>
+
+      <!-- METADATOS DE MUERTE -->
+      <div class="card">
+        <div class="card-title"><i class="fas fa-skull"></i> Datos del evento de muerte</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">ID Objeto</label>
+            <input class="form-input" type="text" placeholder="WOAION-XXXX-XXXX" value="WOAION-SENS-0031">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Fecha de defunción</label>
+            <input class="form-input" type="date">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Causa de muerte</label>
+            <select class="form-select">
+              <option value="">Seleccionar...</option>
+              <option value="impacto">Impacto físico</option>
+              <option value="desgaste">Desgaste por uso</option>
+              <option value="obsolescencia">Obsolescencia funcional</option>
+              <option value="mejora">Reemplazado por mejora de diseño</option>
+              <option value="error">Error de fabricación</option>
+              <option value="otro">Otro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">ISE al momento de morir</label>
+            <input class="form-input" type="number" min="0" max="100" placeholder="70">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Narrativa de la muerte</label>
+          <textarea class="form-textarea" rows="2" placeholder="¿Qué pasó? ¿Se podría haber evitado?"></textarea>
+        </div>
+      </div>
+
+      <!-- DESTINO DE COMPONENTES -->
+      <div class="card">
+        <div class="card-title">
+          <i class="fas fa-arrow-right-from-bracket"></i> Destino de componentes
+          <span class="v-badge v021">bidireccional</span>
+        </div>
+
+        <div class="alert warning">
+          <i class="fas fa-link"></i>
+          <span><strong>Trazabilidad bidireccional (v0.2.1):</strong> Cuando un componente se marca como "Reutilizado", es <strong>obligatorio</strong> llenar el campo "Reutilizado en ID" Y registrar el enlace inverso en el pasaporte del objeto receptor. Sin ambos enlaces, la cadena de trazabilidad se rompe.</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Componente</th>
+                <th>Material</th>
+                <th>Masa (g)</th>
+                <th>Destino</th>
+                <th>Reutilizado en ID</th>
+                <th style="width:50px;">Enlace inverso</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--fg-dim);">1</td>
+                <td style="color:var(--fg);">Carcasa inferior</td>
+                <td>PETG</td>
+                <td style="text-align:right;font-family:'JetBrains Mono',monospace;">28</td>
+                <td><span class="tag tag-green">Reutilizado</span></td>
+                <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent);">WOAION-SENS-0042</td>
+                <td class="check-cell"><div class="check-box checked" title="Enlace inverso confirmado"><i class="fas fa-check"></i></div></td>
+              </tr>
+              <tr>
+                <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--fg-dim);">2</td>
+                <td style="color:var(--fg);">PCB</td>
+                <td>FR4</td>
+                <td style="text-align:right;font-family:'JetBrains Mono',monospace;">10</td>
+                <td><span class="tag tag-orange">Reciclado</span></td>
+                <td style="color:var(--fg-dim);font-size:12px;">—</td>
+                <td class="check-cell"><div class="check-box" title="No aplica"><i class="fas fa-check"></i></div></td>
+              </tr>
+              <tr>
+                <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--fg-dim);">3</td>
+                <td style="color:var(--fg);">Antena LoRa</td>
+                <td>Cobre + plástico</td>
+                <td style="text-align:right;font-family:'JetBrains Mono',monospace;">5</td>
+                <td><span class="tag tag-green">Reutilizado</span></td>
+                <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent);">WOAION-GTW-0015</td>
+                <td class="check-cell"><div class="check-box checked" title="Enlace inverso confirmado"><i class="fas fa-check"></i></div></td>
+              </tr>
+              <tr>
+                <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--fg-dim);">4</td>
+                <td style="color:var(--fg);">Sello de goma</td>
+                <td>TPU</td>
+                <td style="text-align:right;font-family:'JetBrains Mono',monospace;">4</td>
+                <td><span class="tag tag-red">Vertedero</span></td>
+                <td style="color:var(--fg-dim);font-size:12px;">—</td>
+                <td class="check-cell"><div class="check-box" title="No aplica"><i class="fas fa-check"></i></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- FLUJO BIDIRECCIONAL VISUAL -->
+      <div class="card">
+        <div class="card-title"><i class="fas fa-arrows-left-right"></i> Flujo de trazabilidad bidireccional</div>
+        <p style="font-size:13px;color:var(--fg-muted);margin-bottom:14px;">
+          Visualización del flujo de componentes entre pasaportes. Cada flecha representa un enlace bidireccional confirmado.
+        </p>
+        <div class="bidir-flow">
+          <span class="trace-link" onclick="navigateTo('sec-03')"><i class="fas fa-file"></i> WOAION-SENS-0031</span>
+          <span style="color:var(--fg-dim);font-size:12px;">(muerto)</span>
+          <span class="trace-arrow"><i class="fas fa-arrow-right"></i></span>
+          <span style="color:var(--green);font-size:12px;font-weight:600;">carcasa PETG</span>
+          <span class="trace-arrow"><i class="fas fa-arrow-right"></i></span>
+          <span class="trace-link" onclick="navigateTo('sec-03')"><i class="fas fa-file"></i> WOAION-SENS-0042</span>
+          <span style="color:var(--green);font-size:12px;">(activo)</span>
+        </div>
+        <div class="bidir-flow">
+          <span class="trace-link"><i class="fas fa-file"></i> WOAION-SENS-0031</span>
+          <span style="color:var(--fg-dim);font-size:12px;">(muerto)</span>
+          <span class="trace-arrow"><i class="fas fa-arrow-right"></i></span>
+          <span style="color:var(--green);font-size:12px;font-weight:600;">antena LoRa</span>
+          <span class="trace-arrow"><i class="fas fa-arrow-right"></i></span>
+          <span class="trace-link"><i class="fas fa-file"></i> WOAION-GTW-0015</span>
+          <span style="color:var(--green);font-size:12px;">(activo)</span>
+        </div>
+        <div class="alert info" style="margin-top:14px;">
+          <i class="fas fa-info-circle"></i>
+          <span>El pasaporte de <strong>WOAION-SENS-0042</strong> debe tener en su inventario una fila con "ID objeto de origen = WOAION-SENS-0031" y una nota que enlace de vuelta a este certificado de defunción. Es la doble confirmación que cierra la cadena.</span>
+        </div>
+      </div>
+
+      <!-- ISE PÓSTUMO -->
+      <div class="card">
+        <div class="card-title"><i class="fas fa-ghost"></i> ISE Póstumo <span class="v-badge v021">B4</span></div>
+
+        <!-- Selector de método -->
+        <div style="margin-bottom:18px;">
+          <label class="form-label" style="margin-bottom:8px;">Método de cálculo</label>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="eval-score-btn" id="btn-metodo-masa" onclick="selectMetodoPositumo('masa')"
+              style="width:auto;padding:8px 18px;font-family:'Space Grotesk',sans-serif;font-size:13px;">
+              ⚖ Por masa (g)
+            </button>
+            <button class="eval-score-btn" id="btn-metodo-unidades" onclick="selectMetodoPositumo('unidades')"
+              style="width:auto;padding:8px 18px;font-family:'Space Grotesk',sans-serif;font-size:13px;">
+              🔩 Por unidades / componentes clave
+            </button>
+          </div>
+          <p style="font-size:11.5px;color:var(--fg-dim);margin-top:8px;" id="metodo-hint">
+            Elegí el método según la naturaleza del objeto: <strong>Masa</strong> para estructuras mecánicas y objetos grandes; <strong>Unidades</strong> para electrónica e IoT donde un chip de 2g puede tener más impacto que una carcasa de 1kg.
+          </p>
+        </div>
+
+        <!-- Panel: Por masa -->
+        <div id="panel-masa" style="display:none;">
+          <div class="ref-block" style="margin-bottom:14px;">
+<strong>ISE_Póstumo = (Masa reutilizada / Masa total) × 100</strong>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+            <div class="form-group">
+              <label class="form-label">Masa total del objeto (g)</label>
+              <input class="form-input" id="pos-masa-total" type="number" min="0" placeholder="ej: 47" oninput="calcPositumo()">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Masa efectivamente reutilizada (g)</label>
+              <input class="form-input" id="pos-masa-reutilizada" type="number" min="0" placeholder="ej: 33" oninput="calcPositumo()">
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel: Por unidades -->
+        <div id="panel-unidades" style="display:none;">
+          <div class="ref-block" style="margin-bottom:14px;">
+<strong>ISE_Póstumo = (Unidades clave reutilizadas / Total unidades clave) × 100</strong>
+<em>Definí cuáles son las "unidades clave" del objeto antes de contar: los componentes que concentran el impacto ecológico o económico real.</em>
+          </div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label">¿Cuáles son las unidades clave de este objeto?</label>
+            <textarea class="form-textarea" id="pos-unidades-def" rows="2"
+              placeholder="ej: sensores, microcontroladores, módulos de comunicación — excluyo carcasa y tornillería"></textarea>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+            <div class="form-group">
+              <label class="form-label">Total de unidades clave</label>
+              <input class="form-input" id="pos-uni-total" type="number" min="0" placeholder="ej: 6" oninput="calcPositumo()">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Unidades clave reutilizadas</label>
+              <input class="form-input" id="pos-uni-reutilizadas" type="number" min="0" placeholder="ej: 4" oninput="calcPositumo()">
+            </div>
+          </div>
+        </div>
+
+        <!-- Resultado -->
+        <div id="pos-resultado" style="display:none;padding:16px;background:var(--bg-input);border-radius:var(--radius);border:1px solid var(--border);text-align:center;">
+          <div style="font-size:12px;color:var(--fg-dim);margin-bottom:4px;" id="pos-metodo-label">Método: —</div>
+          <div style="font-size:32px;font-weight:700;font-family:'JetBrains Mono',monospace;" id="pos-valor">—</div>
+          <div style="font-size:12px;color:var(--fg-dim);margin-top:4px;">ISE Póstumo / 100</div>
+          <div style="font-size:12px;margin-top:10px;font-weight:600;" id="pos-nivel"></div>
+        </div>
+
+      </div>
+
+      <!-- INSTRUCCIONES BIDIRECCIONALES -->
+      <div class="card" style="border-color:rgba(200,168,78,0.3);">
+        <div class="card-title"><i class="fas fa-list-check" style="color:var(--accent);"></i> Checklist de trazabilidad bidireccional <span class="v-badge v021">nuevo</span></div>
+        <p style="font-size:13px;color:var(--fg-muted);margin-bottom:14px;">
+          Antes de cerrar este certificado de defunción, verificar que se cumplan todos los pasos:
+        </p>
+        <div class="step-list">
+          <div class="step-item">
+            <div class="step-content">
+              <div class="step-title">Cada componente "Reutilizado" tiene un ID de destino</div>
+              <div class="step-desc">El campo "Reutilizado en ID" no puede estar vacío para ningún componente marcado como reutilizado. Si el receptor aún no tiene ID, asignar uno provisional.</div>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-content">
+              <div class="step-title">Cada pasaporte receptor enlaza de vuelta</div>
+              <div class="step-desc">En el pasaporte del objeto que recibe el componente, verificar que existe una fila en el inventario con "ID objeto de origen" apuntando a ESTE certificado de defunción.</div>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-content">
+              <div class="step-title">Los checkboxes "Enlace inverso" están marcados</div>
+              <div class="step-desc">Solo marcar cuando se haya verificado físicamente que el enlace de retorno existe en el pasaporte del receptor.</div>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-content">
+              <div class="step-title">No hay componentes huérfanos</div>
+              <div class="step-desc">Si un componente fue reutilizado pero el proyecto receptor no existe aún, crear un "pasaporte pendiente" con estado "en espera de componente" para no romper la cadena.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         DOC 05 — FICHA DE EVALUACIÓN RÁPIDA
+         ================================================================ -->
+    <section class="doc-section" id="sec-05">
+      <h1 class="doc-title">Ficha de Evaluación Rápida <span class="v-badge v021">v0.2.1</span></h1>
+      <p class="doc-subtitle">Evaluación pre-construcción. Imprimible en A4 con Ctrl+P.</p>
+
+      <div class="alert success">
+        <i class="fas fa-print"></i>
+        <span><strong>v0.2.1:</strong> Reglas CSS de impresión añadidas. Al presionar Ctrl+P, solo se imprime esta ficha en formato A4 limpio, sin interfaz web.</span>
+      </div>
+
+      <!-- DATOS DEL PROYECTO -->
+      <div class="card">
+        <div class="card-title"><i class="fas fa-pen-ruler"></i> Datos del proyecto</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Nombre del objeto</label>
+            <input class="form-input" id="ev-nombre" type="text" placeholder="Nombre tentativo">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Diseñador</label>
+            <input class="form-input" id="ev-disenador" type="text" placeholder="Tu nombre o alias">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Descripción (1-2 frases)</label>
+          <textarea class="form-textarea" id="ev-desc" rows="2" placeholder="¿Qué vas a construir y para qué?"></textarea>
+        </div>
+      </div>
+
+      <!-- D1 MATERIALES -->
+      <div class="eval-section">
+        <div class="eval-header">
+          <div class="eval-header-left">
+            <span class="eval-dim-tag d1">D1</span>
+            <span class="eval-dim-name">Materiales</span>
+          </div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--fg-dim);">0–25 pts</span>
+        </div>
+        <div style="font-size:11.5px;color:var(--fg-dim);padding:0 16px 10px;font-style:italic;">
+          Cada criterio es un umbral (sí/no). En el pasaporte final los valores son fijos: 0 o el máximo. Aquí podés usar valores intermedios como estimación pre-construcción.
+        </div>
+        <div class="eval-body">
+          <div class="eval-criteria">
+            <span class="eval-criteria-text">Al menos el 50% de la masa total proviene de materiales reciclados, reutilizados o biológicos</span>
+            <div class="eval-score-btns">
+              <button class="eval-score-btn" onclick="toggleScore(this)">0</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">5</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">10</button>
+            </div>
+          </div>
+          <div class="eval-criteria">
+            <span class="eval-criteria-text">Ningún material es tóxico o difícil de manejar sin equipo especial (sin pegamentos epoxi permanentes, sin resinas no reciclables como estándar)</span>
+            <div class="eval-score-btns">
+              <button class="eval-score-btn" onclick="toggleScore(this)">0</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">5</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">10</button>
+            </div>
+          </div>
+          <div class="eval-criteria">
+            <span class="eval-criteria-text">Los materiales permiten separación manual al final de la vida (sin mezclas irrecuperables)</span>
+            <div class="eval-score-btns">
+              <button class="eval-score-btn" onclick="toggleScore(this)">0</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">3</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">5</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- D2 REPARABILIDAD -->
+      <div class="eval-section">
+        <div class="eval-header">
+          <div class="eval-header-left">
+            <span class="eval-dim-tag d2">D2</span>
+            <span class="eval-dim-name">Reparabilidad</span>
+          </div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--fg-dim);">0–25 pts</span>
+        </div>
+        <div class="eval-body">
+          <div class="eval-criteria">
+            <span class="eval-criteria-text">Todos los componentes son accesibles sin destruir el objeto (sin pegamento estructural como única fijación)</span>
+            <div class="eval-score-btns">
+              <button class="eval-score-btn" onclick="toggleScore(this)">0</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">8</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">10</button>
+            </div>
+          </div>
+          <div class="eval-criteria">
+            <span class="eval-criteria-text">Se usan conexiones estándar (tornillos comunes, conectores macho/hembra, USB, etc.) en lugar de piezas custom</span>
+            <div class="eval-score-btns">
+              <button class="eval-score-btn" onclick="toggleScore(this)">0</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">5</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">8</button>
+            </div>
+          </div>
+          <div class="eval-criteria">
+            <span class="eval-criteria-text">Existe documentación de reparación (esquema, fotos, o referencia a tutorial) incluida en el pasaporte</span>
+            <div class="eval-score-btns">
+              <button class="eval-score-btn" onclick="toggleScore(this)">0</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">5</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">7</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- D3 MUERTE DISEÑADA -->
+      <div class="eval-section">
+        <div class="eval-header">
+          <div class="eval-header-left">
+            <span class="eval-dim-tag d3">D3</span>
+            <span class="eval-dim-name">Muerte diseñada</span>
+          </div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--fg-dim);">0–25 pts</span>
+        </div>
+        <div class="eval-body">
+          <div class="eval-criteria">
+            <span class="eval-criteria-text">El diseño incluye un plan explícito de fin de vida (qué se desmonta primero, qué se reutiliza, qué se recicla)</span>
+            <div class="eval-score-btns">
+              <button class="eval-score-btn" onclick="toggleScore(this)">0</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">8</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">12</button>
+            </div>
+          </div>
+          <div class="eval-criteria">
+            <span class="eval-criteria-text">Al menos un componente está diseñado para ser reutilizado tal cual en el próximo objeto (sin procesamiento)</span>
+            <div class="eval-score-btns">
+              <button class="eval-score-btn" onclick="toggleScore(this)">0</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">5</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">8</button>
+            </div>
+          </div>
+          <div class="eval-criteria">
+            <span class="eval-criteria-text">No hay componentes "irrecuperables" por diseño (nada fundido permanentemente, nada sellado sin opción)</span>
+            <div class="eval-score-btns">
+              <button class="eval-score-btn" onclick="toggleScore(this)">0</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">3</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">5</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- D4 TRAZABILIDAD -->
+      <div class="eval-section">
+        <div class="eval-header">
+          <div class="eval-header-left">
+            <span class="eval-dim-tag d4">D4</span>
+            <span class="eval-dim-name">Trazabilidad</span>
+          </div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--fg-dim);">0–25 pts</span>
+        </div>
+        <div class="eval-body">
+
+          <!-- D4-a: Mapa de origen (se evalúa una vez, al nacer) -->
+          <div class="eval-subheader">
+            <span>D4-a · Mapa de origen</span>
+            <span class="eval-subheader-note">0–18 pts · se evalúa una vez, al nacer</span>
+          </div>
+          <div class="eval-criteria">
+            <span class="eval-criteria-text">Cada componente tiene origen identificado (no hay materiales "misterio")</span>
+            <div class="eval-score-btns">
+              <button class="eval-score-btn" onclick="toggleScore(this)">0</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">8</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">10</button>
+            </div>
+          </div>
+          <div class="eval-criteria">
+            <span class="eval-criteria-text">Los componentes reutilizados enlazan al pasaporte ISE del objeto anterior</span>
+            <div class="eval-score-btns">
+              <button class="eval-score-btn" onclick="toggleScore(this)">0</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">5</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">8</button>
+            </div>
+          </div>
+
+          <!-- D4-b: Evolución de diseño (crece con modificaciones, no con fallos) -->
+          <div class="eval-subheader">
+            <span>D4-b · Evolución de diseño</span>
+            <span class="eval-subheader-note">0–7 pts · solo modificaciones de diseño, no fallos</span>
+          </div>
+          <div class="eval-criteria">
+            <span class="eval-criteria-text">El objeto tiene un QR o enlace público al pasaporte ISE</span>
+            <div class="eval-score-btns">
+              <button class="eval-score-btn" onclick="toggleScore(this)">0</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">3</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">5</button>
+            </div>
+          </div>
+          <div class="eval-criteria">
+            <span class="eval-criteria-text">Se han documentado modificaciones de diseño con descripción del cambio y su motivo (no cuenta registrar fallos sin mejora)</span>
+            <div class="eval-score-btns">
+              <button class="eval-score-btn" onclick="toggleScore(this)">0</button>
+              <button class="eval-score-btn" onclick="toggleScore(this)">2</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- SCORE TOTAL -->
+      <div class="card">
+        <div class="card-title"><i class="fas fa-calculator"></i> ISE Estimado</div>
+        <div class="score-display" id="eval-score-display">
+          <div class="score-circle">
+            <svg viewBox="0 0 90 90">
+              <circle class="track" cx="45" cy="45" r="40" />
+              <circle class="fill" cx="45" cy="45" r="40"
+                stroke-dasharray="251.3"
+                stroke-dashoffset="251.3" id="eval-score-arc" />
+            </svg>
+            <span class="score-number" id="eval-score-number">0</span>
+            <span class="score-max">/100</span>
+          </div>
+          <div class="score-details">
+            <div class="score-dim-row">
+              <span class="score-dim-label" style="color:var(--green);">D1 Materiales</span>
+              <div class="score-dim-bar"><div class="score-dim-fill" id="eval-d1-bar" style="width:0%;background:var(--green);"></div></div>
+              <span class="score-dim-val" style="color:var(--green);" id="eval-d1-val">0</span>
+            </div>
+            <div class="score-dim-row">
+              <span class="score-dim-label" style="color:var(--blue);">D2 Reparab.</span>
+              <div class="score-dim-bar"><div class="score-dim-fill" id="eval-d2-bar" style="width:0%;background:var(--blue);"></div></div>
+              <span class="score-dim-val" style="color:var(--blue);" id="eval-d2-val">0</span>
+            </div>
+            <div class="score-dim-row">
+              <span class="score-dim-label" style="color:var(--orange);">D3 Muerte</span>
+              <div class="score-dim-bar"><div class="score-dim-fill" id="eval-d3-bar" style="width:0%;background:var(--orange);"></div></div>
+              <span class="score-dim-val" style="color:var(--orange);" id="eval-d3-val">0</span>
+            </div>
+            <div class="score-dim-row">
+              <span class="score-dim-label" style="color:var(--accent);">D4 Trazab.</span>
+              <div class="score-dim-bar"><div class="score-dim-fill" id="eval-d4-bar" style="width:0%;background:var(--accent);"></div></div>
+              <span class="score-dim-val" style="color:var(--accent);" id="eval-d4-val">0</span>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:12px;">
+          <button class="btn btn-primary" onclick="recalcEval()"><i class="fas fa-sync-alt"></i> Recalcular</button>
+          <button class="btn btn-ghost" onclick="window.print()"><i class="fas fa-print"></i> Imprimir ficha</button>
+        </div>
+      </div>
+
+      <!-- PREGUNTA REFLEXIVA (v0.2) -->
+      <div class="reflexive-box">
+        <div class="label"><i class="fas fa-brain"></i> Pregunta reflexiva</div>
+        <p>Mira tu dimensión más baja. Antes de construir: ¿qué cambio concreto podrías hacer para subirla al menos 3 puntos? Escribe una acción específica.</p>
+        <textarea id="ev-reflexiva" rows="2" placeholder="Ej: 'En lugar de pegar la PCB con epoxi, usar pilares M2 y tornillos para que sea desmontable'"></textarea>
+      </div>
+
+      <!-- EXPORTAR FICHA -->
+      <div class="card" style="border-color:rgba(200,168,78,0.25);margin-top:20px;">
+        <div class="card-title"><i class="fas fa-file-export" style="color:var(--accent);"></i> Exportar ficha <span class="v-badge v021">v0.3</span></div>
+        <p style="font-size:13px;color:var(--fg-muted);margin-bottom:16px;">
+          Genera un archivo <code style="background:var(--bg-input);padding:1px 6px;border-radius:4px;font-size:12px;">.md</code> con el ISE estimado, puntuaciones por dimensión y la respuesta reflexiva. Ideal para adjuntar al pasaporte.
+        </p>
+        <button class="btn btn-primary" onclick="exportEval()">
+          <i class="fas fa-download"></i> Exportar ficha .md
+        </button>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         DOC 06 — GLOSARIO Y FÓRMULAS
+         ================================================================ -->
+    <section class="doc-section" id="sec-06">
+      <h1 class="doc-title">Glosario y fórmulas</h1>
+      <p class="doc-subtitle">Referencia rápida del sistema ISE v0.2.1.</p>
+
+      <div class="card">
+        <div class="card-title"><i class="fas fa-calculator"></i> Fórmula del ISE Core</div>
+        <div class="ref-block">
+<strong>ISE = D1 + D2 + D3 + D4</strong>
+
+Donde cada dimensión vale 0–25 puntos:
+
+<strong>D1 — Materiales (0–25)</strong>
+  · Masa reciclada/reutilizada/biológica ≥ 50% → 10 pts  <em>(umbral binario: sí/no)</em>
+  · Sin materiales tóxicos difíciles de manejar → 10 pts  <em>(umbral binario: sí/no)</em>
+  · Separación manual posible → 5 pts  <em>(umbral binario: sí/no)</em>
+  <em>⚠ D1 no es proporcional al % de masa: cruzar cada umbral otorga puntos fijos.</em>
+
+<strong>D2 — Reparabilidad (0–25)</strong>
+  · Componentes accesibles sin destrucción → 10 pts
+  · Conexiones estándar → 8 pts
+  · Documentación de reparación → 7 pts
+
+<strong>D3 — Muerte diseñada (0–25)</strong>
+  · Plan explícito de fin de vida → 12 pts
+  · Componente reutilizable tal cual → 8 pts
+  · Nada irrecuperable por diseño → 5 pts
+
+<strong>D4 — Trazabilidad (0–25)</strong>
+  <em>D4-a · Mapa de origen (0–18) — se evalúa una vez al nacer:</em>
+  · Origen de cada componente identificado → 10 pts
+  · Enlaces a pasaportes previos (componentes reutilizados) → 8 pts
+  <em>D4-b · Evolución de diseño (0–7) — crece con modificaciones, no con fallos:</em>
+  · QR/enlace público al pasaporte → 5 pts
+  · Modificaciones de diseño documentadas con motivo → 2 pts
+  <em>⚠ Registrar fallos o reparaciones NO sube D4. Solo cuentan cambios de diseño conscientes.</em>
+
+<strong>Rango total: 0–100</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><i class="fas fa-ghost"></i> ISE Póstumo</div>
+        <div class="ref-block">
+<strong>Método A — Por masa:</strong>
+ISE_Póstumo = (Masa reutilizada / Masa total) × 100
+
+<strong>Método B — Por unidades clave (electrónica / IoT):</strong>
+ISE_Póstumo = (Unidades clave reutilizadas / Total unidades clave) × 100
+
+El diseñador elige el método según la naturaleza del objeto al cerrar el Certificado de Defunción.
+Usar <strong>Masa</strong> para objetos estructurales/grandes; <strong>Unidades</strong> cuando un componente pequeño concentra el impacto real (ej: chip de 2g sobre carcasa de 1kg).
+
+Mide la circularidad real ejecutada, no la planeada.
+Un ISE Póstumo alto significa que la mayoría del objeto "sobrevivió" a su muerte.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><i class="fas fa-book"></i> Glosario</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Término</th>
+                <th>Definición</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="color:var(--fg);font-weight:600;">ISE</td>
+                <td>Índice de Simbiosis Ecológica. Medida interna de la comunidad WOAION para evaluar objetos tecnológicos en 4 dimensiones.</td>
+              </tr>
+              <tr>
+                <td style="color:var(--fg);font-weight:600;">ISE Core</td>
+                <td>El índice central de 4 dimensiones (D1–D4), rango 0–100. No incluye métricas de proceso ni taller.</td>
+              </tr>
+              <tr>
+                <td style="color:var(--fg);font-weight:600;">Índice satélite</td>
+                <td>Módulo de medición independiente (ISE-Proceso, ISE-Bio, etc.) enlazable desde el pasaporte. No modifica el ISE Core.</td>
+              </tr>
+              <tr>
+                <td style="color:var(--fg);font-weight:600;">Pasaporte ISE</td>
+                <td>Documento que acompaña a un objeto desde su nacimiento hasta su muerte, registrando materiales, decisiones y eventos.</td>
+              </tr>
+              <tr>
+                <td style="color:var(--fg);font-weight:600;">Certificado de Defunción</td>
+                <td>Registro del fin de vida de un objeto: causa, destino de cada componente, ISE Póstumo.</td>
+              </tr>
+              <tr>
+                <td style="color:var(--fg);font-weight:600;">ISE Póstumo</td>
+                <td>Métrica de circularidad real: porcentaje de masa que fue reutilizada (no reciclada ni vertida) al morir el objeto.</td>
+              </tr>
+              <tr>
+                <td style="color:var(--fg);font-weight:600;">Biopolímero</td>
+                <td>Polímero de origen biológico (maíz, caña, almidón, etc.). Se registra en el inventario v0.2.1 para futura métrica ISE-Bio.</td>
+              </tr>
+              <tr>
+                <td style="color:var(--fg);font-weight:600;">Trazabilidad bidireccional</td>
+                <td>Enlace mutuo entre pasaportes: cuando un componente pasa de un objeto a otro, ambos documentos se enlazan el uno al otro.</td>
+              </tr>
+              <tr>
+                <td style="color:var(--fg);font-weight:600;">Mapa de origen</td>
+                <td>Descripción del árbol de procedencia de cada componente: de qué objeto anterior vino, o si es material virgen.</td>
+              </tr>
+              <tr>
+                <td style="color:var(--fg);font-weight:600;">Componente huérfano</td>
+                <td>Componente reutilizado que no tiene enlace de retorno en el pasaporte del objeto receptor. Error de trazabilidad.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         DOC 07 — EVENTOS ISE
+         ================================================================ -->
+    <section class="doc-section" id="sec-07">
+      <h1 class="doc-title">Eventos ISE</h1>
+      <p class="doc-subtitle">Nacimiento, modificación y errores comunes del sistema.</p>
+
+      <div class="card">
+        <div class="card-title"><i class="fas fa-baby"></i> Evento: Nacimiento</div>
+        <div class="step-list">
+          <div class="step-item">
+            <div class="step-content">
+              <div class="step-title">Completar la Ficha de Evaluación Rápida (pre-construcción)</div>
+              <div class="step-desc">Antes de fabricar, llenar el Doc 05. Esto genera el ISE estimado que funciona como compás de diseño. Si el ISE estimado es bajo, reconsiderar materiales o geometría <strong>antes</strong> de cortar/imprimir.</div>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-content">
+              <div class="step-title">Crear el Pasaporte ISE (Doc 02)</div>
+              <div class="step-desc">Asignar un ID único (formato WOAION-XXXX-XXXX). Llenar metadatos e inventario de materiales con datos reales, incluyendo la columna de biopolímero.</div>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-content">
+              <div class="step-title">Registrar el mapa de origen</div>
+              <div class="step-desc">Si algún componente viene de otro objeto ISE, anotar su ID de origen. Si es material virgen, marcar como tal. Este mapa es la base de D4.</div>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-content">
+              <div class="step-title">Calcular el ISE real y comparar</div>
+              <div class="step-desc">Al terminar, recalcular el ISE con datos reales. Comparar con el estimado. La brecha es un dato de aprendizaje, no un castigo. Registrar la brecha en las notas del pasaporte.</div>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-content">
+              <div class="step-title">Generar QR y vincular al pasaporte</div>
+              <div class="step-desc">El QR apunta al pasaporte (Gist, repo, página). Pegarlo o grabarlo en el objeto. Esto cierra el bucle de trazabilidad física-digital.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><i class="fas fa-wrench"></i> Evento: Modificación</div>
+        <div class="step-list">
+          <div class="step-item">
+            <div class="step-content">
+              <div class="step-title">Registrar el evento en el pasaporte</div>
+              <div class="step-desc">Describir qué se modificó, por qué y cuándo. Esto es un evento de evolución, no de fallo. Incrementa la riqueza del historial del objeto.</div>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-content">
+              <div class="step-title">Actualizar el inventario si se cambiaron materiales</div>
+              <div class="step-desc">Si la modificación implica agregar o quitar componentes, actualizar la tabla de inventario. Si un componente nuevo viene de otro objeto, registrar su "ID objeto de origen".</div>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-content">
+              <div class="step-title">Recalcular el ISE si aplica</div>
+              <div class="step-desc">Si la modificación cambia significativamente alguna dimensión, recalcular y registrar el nuevo ISE junto con el anterior. Se mantiene el historial, no se sobrescribe.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <div class="card" style="border-color:rgba(212,93,93,0.2);">
+        <div class="card-title"><i class="fas fa-triangle-exclamation" style="color:var(--red);"></i> Errores comunes</div>
+
+        <div class="error-item">
+          <div class="error-num">1</div>
+          <div class="error-content">
+            <div class="error-title">Usar el ISE como etiqueta a posteriori</div>
+            <div class="error-desc">Llenar el pasaporte después de construir, sin haberlo usado como guía de diseño. El ISE pierde su propósito principal.</div>
+            <div class="error-response">"El ISE se completa antes de construir. Si ya construiste, el pasaporte es un registro histórico, pero el valor real está en usarlo como compás durante el diseño."</div>
+          </div>
+        </div>
+
+        <div class="error-item">
+          <div class="error-num">2</div>
+          <div class="error-content">
+            <div class="error-title">No registrar el ID de origen de componentes reutilizados</div>
+            <div class="error-desc">Marcar un material como "reutilizado" pero no anotar de qué objeto provino. Se pierde la cadena de trazabilidad.</div>
+            <div class="error-response">"Si no sabes de qué objeto vino, registra 'origen desconocido' y una nota explicando por qué. Es mejor ser honesto que dejarlo vacío."</div>
+          </div>
+        </div>
+
+        <div class="error-item">
+          <div class="error-num">3</div>
+          <div class="error-content">
+            <div class="error-title">Comparar el ISE con otros estándares (ISO, huella de carbono, etc.)</div>
+            <div class="error-desc">Preguntar "¿por qué no usamos ISO 14040 en vez de esto?" o "¿cómo se compara con la huella de carbono?". Son herramientas diferentes para propósitos diferentes.</div>
+            <div class="error-response">"El ISE no compite con ISO ni con la huella de carbono. Mide cosas distintas. Si necesitas medir emisiones de CO₂, usa una herramienta de huella de carbono. Si necesitas evaluar la simbiosis ecológica de un objeto dentro de WOAION, usa el ISE. Puedes usar ambos."</div>
+          </div>
+        </div>
+
+        <div class="error-item">
+          <div class="error-num">4</div>
+          <div class="error-content">
+            <div class="error-title">Inflar D4 (Trazabilidad) con eventos de fallo</div>
+            <div class="error-desc">Registrar muchas reparaciones por fallo y asumir que eso sube el ISE. Un objeto que se rompe constantemente no debería tener mejor ISE que uno que funciona sin intervención.</div>
+            <div class="error-response">"D4 mide la calidad del mapa de origen y los eventos de evolución/modificación de diseño. Los eventos de mantenimiento por fallo se registran como historial pero no incrementan la puntuación de D4."</div>
+          </div>
+        </div>
+
+        <div class="error-item">
+          <div class="error-num">5</div>
+          <div class="error-content">
+            <div class="error-title">Romper la trazabilidad bidireccional al reutilizar componentes</div>
+            <div class="error-desc">Marcar un componente como reutilizado en el certificado de defunción pero no crear el enlace inverso en el pasaporte del objeto receptor.</div>
+            <div class="error-response">"Todo componente reutilizado necesita dos enlaces: el de ida (en el certificado de defunción del objeto padre) y el de vuelta (en el inventario del objeto hijo). Sin ambos, es un componente huérfano."</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+  // ===== NAVEGACIÓN =====
+  function navigateTo(sectionId) {
+    // Ocultar todas las secciones
+    document.querySelectorAll('.doc-section').forEach(s => s.classList.remove('active'));
+    // Mostrar la seleccionada
+    const target = document.getElementById(sectionId);
+    if (target) {
+      target.classList.add('active');
+      // Forzar re-animación
+      target.style.animation = 'none';
+      target.offsetHeight; // reflow
+      target.style.animation = '';
+    }
+    // Actualizar nav
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const navItem = document.querySelector(`.nav-item[data-target="${sectionId}"]`);
+    if (navItem) navItem.classList.add('active');
+    // Cerrar sidebar en móvil
+    closeSidebar();
+    // Scroll arriba
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ===== SIDEBAR MÓVIL =====
+  function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.querySelector('.sidebar-overlay');
+    sidebar.classList.toggle('open');
+    overlay.classList.toggle('visible');
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.querySelector('.sidebar-overlay').classList.remove('visible');
+  }
+
+  // ===== AGREGAR FILA DE INVENTARIO =====
+  let rowCount = 3;
+  function addInventoryRow() {
+    rowCount++;
+    const tbody = document.querySelector('#inventory-table tbody');
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td style="color:var(--fg-dim);font-family:'JetBrains Mono',monospace;font-size:11px;">${rowCount}</td>
+      <td><input class="form-input" style="min-width:120px;" type="text" placeholder="Componente"></td>
+      <td><input class="form-input" style="min-width:100px;" type="text" placeholder="Material"></td>
+      <td><input class="form-input" style="width:60px;text-align:center;" type="number" value="1"></td>
+      <td><input class="form-input" style="width:80px;text-align:right;" type="number" placeholder="0"></td>
+      <td class="bio-col">
+        <select class="form-select" style="width:80px;text-align:center;font-size:12px;">
+          <option value="">—</option>
+          <option value="si">Sí</option>
+          <option value="no">No</option>
+          <option value="na">N/A</option>
+        </select>
+      </td>
+      <td>
+        <select class="form-select" style="min-width:110px;">
+          <option value="">Seleccionar...</option>
+          <option value="virgen">Virgen</option>
+          <option value="reciclado">Reciclado</option>
+          <option value="reutilizado">Reutilizado</option>
+          <option value="bio">Biológico</option>
+        </select>
+      </td>
+      <td><input class="form-input" style="font-family:'JetBrains Mono',monospace;font-size:11px;" type="text" placeholder="WOAION-..."></td>
+    `;
+    tbody.appendChild(row);
+    showToast('Fila agregada al inventario', 'fa-plus-circle', 'var(--green)');
+  }
+
+  // ===== BOTONES DE PUNTUACIÓN EN EVALUACIÓN =====
+  function toggleScore(btn) {
+    // Desseleccionar hermanos
+    const siblings = btn.parentElement.querySelectorAll('.eval-score-btn');
+    siblings.forEach(b => b.classList.remove('selected'));
+    // Seleccionar este
+    btn.classList.add('selected');
+    // Recalcular automáticamente
+    recalcEval();
+  }
+
+  // ===== RECALCULAR EVALUACIÓN =====
+  function recalcEval() {
+    const sections = document.querySelectorAll('#sec-05 .eval-section');
+    const dimScores = [0, 0, 0, 0]; // D1, D2, D3, D4
+
+    sections.forEach((sec, idx) => {
+      const btns = sec.querySelectorAll('.eval-score-btn.selected');
+      let sum = 0;
+      btns.forEach(b => { sum += parseInt(b.textContent) || 0; });
+      // Cap a 25
+      dimScores[idx] = Math.min(sum, 25);
+    });
+
+    const total = dimScores[0] + dimScores[1] + dimScores[2] + dimScores[3];
+
+    // Actualizar número
+    document.getElementById('eval-score-number').textContent = total;
+
+    // Actualizar arco SVG
+    const circumference = 251.3;
+    const offset = circumference - (total / 100) * circumference;
+    document.getElementById('eval-score-arc').style.strokeDashoffset = offset;
+
+    // Color del arco según puntuación
+    const arc = document.getElementById('eval-score-arc');
+    if (total >= 70) arc.style.stroke = 'var(--green)';
+    else if (total >= 40) arc.style.stroke = 'var(--accent)';
+    else arc.style.stroke = 'var(--red)';
+
+    // Actualizar barras por dimensión
+    const dimIds = ['d1', 'd2', 'd3', 'd4'];
+    const dimColors = ['var(--green)', 'var(--blue)', 'var(--orange)', 'var(--accent)'];
+    dimIds.forEach((id, i) => {
+      const pct = (dimScores[i] / 25) * 100;
+      document.getElementById(`eval-${id}-bar`).style.width = pct + '%';
+      document.getElementById(`eval-${id}-val`).textContent = dimScores[i];
+    });
+
+    showToast(`ISE estimado: ${total}/100`, 'fa-chart-line', total >= 70 ? 'var(--green)' : total >= 40 ? 'var(--accent)' : 'var(--red)');
+  }
+
+  // ===== TOAST =====
+  function showToast(message, icon, color) {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.innerHTML = `<i class="fas ${icon || 'fa-info-circle'}" style="color:${color || 'var(--accent)'};font-size:15px;"></i> ${message}`;
+    container.appendChild(toast);
+    setTimeout(() => {
+      if (toast.parentNode) toast.parentNode.removeChild(toast);
+    }, 3100);
+  }
+
+  // ===== CHECKBOX TOGGLE =====
+  document.querySelectorAll('.check-box').forEach(box => {
+    box.addEventListener('click', () => {
+      box.classList.toggle('checked');
+    });
+  });
+
+  // ===== VALIDACIÓN DE RANGO D1–D4 EN PASAPORTE (A3) =====
+  function validateDimInput(input) {
+    const val    = parseFloat(input.value);
+    const errDiv = document.getElementById(input.id + '-err');
+    const span   = errDiv?.querySelector('span');
+
+    // Limpiar estado previo
+    input.classList.remove('input-error');
+    if (errDiv) errDiv.style.display = 'none';
+
+    if (input.value === '') return; // campo vacío: sin error
+
+    let msg = '';
+    if (isNaN(val))       msg = 'Valor no válido.';
+    else if (val < 0)     msg = 'El mínimo es 0.';
+    else if (val > 25)    msg = `Máximo 25 pts por dimensión (ingresaste ${val}).`;
+    else if (val % 1 !== 0) msg = 'Solo números enteros.';
+
+    if (msg) {
+      input.classList.add('input-error');
+      if (span)   span.textContent = msg;
+      if (errDiv) errDiv.style.display = 'flex';
+    }
+
+    // Actualizar total en tiempo real solo si todos los valores son válidos
+    updatePassportTotal();
+  }
+
+  function updatePassportTotal() {
+    const ids    = ['p-d1','p-d2','p-d3','p-d4'];
+    const anyErr = ids.some(id => document.getElementById(id)?.classList.contains('input-error'));
+
+    const vals = ids.map(id => {
+      const v = parseInt(document.getElementById(id)?.value);
+      return isNaN(v) ? 0 : Math.min(25, Math.max(0, v));
+    });
+
+    const total = vals.reduce((a, b) => a + b, 0);
+
+    // Número total
+    const totalEl = document.getElementById('p-ise-total');
+    if (totalEl) totalEl.textContent = total;
+
+    // Arco SVG: circunferencia 251.3, offset = 251.3 * (1 - total/100)
+    const arc = document.getElementById('p-arc-fill');
+    if (arc) {
+      const offset = anyErr ? 251.3 : 251.3 * (1 - total / 100);
+      arc.style.strokeDashoffset = offset.toFixed(1);
+      // Color del arco según nivel
+      arc.style.stroke = total >= 70 ? 'var(--green)' : total >= 40 ? 'var(--accent)' : 'var(--red)';
+    }
+
+    // Color del número según nivel
+    if (totalEl) {
+      totalEl.style.color = total >= 70 ? 'var(--green)' : total >= 40 ? 'var(--accent)' : total > 0 ? 'var(--red)' : 'var(--fg)';
+    }
+
+    // Barras por dimensión
+    const dimIds = ['d1','d2','d3','d4'];
+    dimIds.forEach((d, i) => {
+      const pct = (vals[i] / 25 * 100).toFixed(1);
+      const bar = document.getElementById(`p-bar-${d}`);
+      const val = document.getElementById(`p-val-${d}`);
+      if (bar) bar.style.width = pct + '%';
+      if (val) val.textContent = vals[i];
+    });
+  }
+
+  // ===== EXPORTAR PASAPORTE A MARKDOWN (A1) =====
+  function exportPassport() {
+    const v = id => {
+      const el = document.getElementById(id);
+      return el ? (el.value || '').trim() : '';
+    };
+
+    const id       = v('p-id')        || '(sin ID)';
+    const nombre   = v('p-nombre')    || '(sin nombre)';
+    const disenador= v('p-disenador') || '(sin especificar)';
+    const fecha    = v('p-fecha')     || '(sin fecha)';
+    const desc     = v('p-desc')      || '(sin descripción)';
+    const d1       = v('p-d1')        || '0';
+    const d2       = v('p-d2')        || '0';
+    const d3       = v('p-d3')        || '0';
+    const d4       = v('p-d4')        || '0';
+    const ise      = (parseInt(d1)||0) + (parseInt(d2)||0) + (parseInt(d3)||0) + (parseInt(d4)||0);
+    const mapa     = v('p-mapa')      || '(sin descripción)';
+    const notas    = v('p-notas')     || '(sin notas)';
+
+    // Leer inventario
+    const tbody = document.querySelector('#inventory-table tbody');
+    let inventarioMd = '| # | Componente | Material | Cant. | Masa (g) | ¿Biopolímero? | Origen | ID origen |\n';
+    inventarioMd    += '|---|---|---|---|---|---|---|---|\n';
+    if (tbody) {
+      const filas = tbody.querySelectorAll('tr');
+      filas.forEach((tr, i) => {
+        const inputs   = tr.querySelectorAll('input');
+        const selects  = tr.querySelectorAll('select');
+        const comp     = inputs[0]?.value.trim()  || '—';
+        const mat      = inputs[1]?.value.trim()  || '—';
+        const cant     = inputs[2]?.value.trim()  || '—';
+        const masa     = inputs[3]?.value.trim()  || '—';
+        const bio      = selects[0]?.value.trim() || '—';
+        const origen   = selects[1]?.value.trim() || '—';
+        const idOrigen = inputs[4]?.value.trim()  || '—';
+        inventarioMd += `| ${i+1} | ${comp} | ${mat} | ${cant} | ${masa} | ${bio} | ${origen} | ${idOrigen} |\n`;
+      });
+    }
+
+    const ahora = new Date().toISOString().slice(0,10);
+
+    const md = `# Pasaporte ISE — ${nombre}
+
+> Generado por ISE v0.3.0 — WOAION · ${ahora}
+
+---
+
+## Metadatos
+
+| Campo | Valor |
+|---|---|
+| **ID** | \`${id}\` |
+| **Nombre** | ${nombre} |
+| **Diseñador** | ${disenador} |
+| **Fecha de nacimiento** | ${fecha} |
+
+**Descripción:**  
+${desc}
+
+---
+
+## Inventario de materiales
+
+${inventarioMd}
+---
+
+## Puntuación ISE
+
+| Dimensión | Puntuación |
+|---|---|
+| D1 — Materiales | ${d1} / 25 |
+| D2 — Reparabilidad | ${d2} / 25 |
+| D3 — Muerte diseñada | ${d3} / 25 |
+| D4 — Trazabilidad | ${d4} / 25 |
+| **ISE Total** | **${ise} / 100** |
+
+---
+
+## Mapa de origen
+
+${mapa}
+
+---
+
+## Notas del diseñador
+
+${notas}
+
+---
+
+*Pasaporte generado con ISE v0.3.0 — Sistema WOAION. Índice interno, abierto, no normativo.*
+`;
+
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `pasaporte-ISE-${id.replace(/[^a-zA-Z0-9-]/g,'-')}.md`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('Pasaporte exportado como .md', 'fa-file-export', 'var(--green)');
+  }
+
+  // ===== ISE PÓSTUMO — SELECTOR DE MÉTODO (B4) =====
+  function selectMetodoPositumo(metodo) {
+    const btnMasa     = document.getElementById('btn-metodo-masa');
+    const btnUnidades = document.getElementById('btn-metodo-unidades');
+    const panelMasa   = document.getElementById('panel-masa');
+    const panelUni    = document.getElementById('panel-unidades');
+    const resultado   = document.getElementById('pos-resultado');
+
+    // Reset botones
+    btnMasa.classList.remove('selected');
+    btnUnidades.classList.remove('selected');
+    panelMasa.style.display   = 'none';
+    panelUni.style.display    = 'none';
+    resultado.style.display   = 'none';
+
+    if (metodo === 'masa') {
+      btnMasa.classList.add('selected');
+      panelMasa.style.display = 'block';
+    } else {
+      btnUnidades.classList.add('selected');
+      panelUni.style.display  = 'block';
+    }
+
+    // Guardar método activo en data attribute para calcPositumo
+    document.getElementById('btn-metodo-masa').dataset.activo = metodo;
+    calcPositumo();
+  }
+
+  function calcPositumo() {
+    const metodoActivo = document.getElementById('btn-metodo-masa')?.dataset.activo;
+    if (!metodoActivo) return;
+
+    let valor = null;
+
+    if (metodoActivo === 'masa') {
+      const total      = parseFloat(document.getElementById('pos-masa-total')?.value);
+      const reutilizada = parseFloat(document.getElementById('pos-masa-reutilizada')?.value);
+      if (!isNaN(total) && !isNaN(reutilizada) && total > 0) {
+        valor = Math.min(100, (reutilizada / total) * 100);
+      }
+    } else {
+      const total      = parseFloat(document.getElementById('pos-uni-total')?.value);
+      const reutilizadas = parseFloat(document.getElementById('pos-uni-reutilizadas')?.value);
+      if (!isNaN(total) && !isNaN(reutilizadas) && total > 0) {
+        valor = Math.min(100, (reutilizadas / total) * 100);
+      }
+    }
+
+    const resultado  = document.getElementById('pos-resultado');
+    const valorEl    = document.getElementById('pos-valor');
+    const nivelEl    = document.getElementById('pos-nivel');
+    const metodoLabel = document.getElementById('pos-metodo-label');
+
+    if (valor !== null) {
+      resultado.style.display = 'block';
+      valorEl.textContent = valor.toFixed(1);
+      metodoLabel.textContent = metodoActivo === 'masa'
+        ? 'Método: por masa (g)'
+        : 'Método: por unidades clave';
+
+      if (valor >= 70) {
+        valorEl.style.color = 'var(--green)';
+        nivelEl.textContent = '🟢 Alta circularidad — la mayor parte del objeto sobrevivió';
+        nivelEl.style.color = 'var(--green)';
+      } else if (valor >= 40) {
+        valorEl.style.color = 'var(--accent)';
+        nivelEl.textContent = '🟡 Circularidad media — parte del objeto se recuperó';
+        nivelEl.style.color = 'var(--accent)';
+      } else {
+        valorEl.style.color = 'var(--red)';
+        nivelEl.textContent = '🔴 Circularidad baja — la mayor parte se perdió o se recicló industrialmente';
+        nivelEl.style.color = 'var(--red)';
+      }
+    } else {
+      resultado.style.display = 'none';
+    }
+  }
+
+  // ===== EXPORTAR FICHA DE EVALUACIÓN A MARKDOWN (A2) =====
+  function exportEval() {
+    const v = id => {
+      const el = document.getElementById(id);
+      return el ? (el.value || '').trim() : '';
+    };
+
+    const nombre    = v('ev-nombre')    || '(sin nombre)';
+    const disenador = v('ev-disenador') || '(sin especificar)';
+    const desc      = v('ev-desc')      || '(sin descripción)';
+    const reflexiva = v('ev-reflexiva') || '(sin respuesta)';
+    const ahora     = new Date().toISOString().slice(0,10);
+
+    const d1v  = document.getElementById('eval-d1-val')?.textContent || '0';
+    const d2v  = document.getElementById('eval-d2-val')?.textContent || '0';
+    const d3v  = document.getElementById('eval-d3-val')?.textContent || '0';
+    const d4v  = document.getElementById('eval-d4-val')?.textContent || '0';
+    const total = document.getElementById('eval-score-number')?.textContent || '0';
+
+    const dimNames = ['D1 — Materiales', 'D2 — Reparabilidad', 'D3 — Muerte diseñada', 'D4 — Trazabilidad'];
+    const dimVals  = [d1v, d2v, d3v, d4v];
+    const sections = document.querySelectorAll('#sec-05 .eval-section');
+    let criteriosMd = '';
+
+    sections.forEach((sec, idx) => {
+      criteriosMd += `\n### ${dimNames[idx]} — ${dimVals[idx]} / 25\n\n`;
+      sec.querySelectorAll('.eval-criteria').forEach(crit => {
+        const texto  = crit.querySelector('.eval-criteria-text')?.textContent.trim() || '—';
+        const selBtn = crit.querySelector('.eval-score-btn.selected');
+        const pts    = selBtn ? selBtn.textContent.trim() : '(no puntuado)';
+        const marca  = pts === '(no puntuado)' ? '○' : pts === '0' ? '✗' : '✓';
+        criteriosMd += `- ${marca} **${pts} pts** — ${texto}\n`;
+      });
+    });
+
+    const t     = parseInt(total) || 0;
+    const nivel = t >= 70 ? '🟢 Alto (≥70)' : t >= 40 ? '🟡 Medio (40–69)' : '🔴 Bajo (<40)';
+
+    const md = `# Ficha de evaluación ISE — ${nombre}
+
+> Generado por ISE v0.3.0 — WOAION · ${ahora}
+
+---
+
+## Datos del proyecto
+
+| Campo | Valor |
+|---|---|
+| **Nombre** | ${nombre} |
+| **Diseñador** | ${disenador} |
+
+**Descripción:**
+${desc}
+
+---
+
+## ISE Estimado: ${total} / 100 — ${nivel}
+
+| Dimensión | Puntuación |
+|---|---|
+| D1 — Materiales | ${d1v} / 25 |
+| D2 — Reparabilidad | ${d2v} / 25 |
+| D3 — Muerte diseñada | ${d3v} / 25 |
+| D4 — Trazabilidad | ${d4v} / 25 |
+| **Total** | **${total} / 100** |
+
+---
+
+## Criterios evaluados
+${criteriosMd}
+---
+
+## Pregunta reflexiva
+
+> ¿Qué cambio concreto podrías hacer para subir tu dimensión más baja al menos 3 puntos?
+
+${reflexiva}
+
+---
+
+*Ficha pre-construcción generada con ISE v0.3.0 — WOAION. El ISE real se calcula en el pasaporte al terminar el objeto.*
+`;
+
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    const slug = nombre.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').slice(0, 40);
+    a.download = `ficha-ISE-${slug}-${ahora}.md`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('Ficha exportada como .md', 'fa-file-export', 'var(--green)');
+  }
+
+  document.addEventListener('keydown', (e) => {
+    // Ctrl+P interceptado solo si estamos en la ficha de evaluación
+    if (e.ctrlKey && e.key === 'p') {
+      const evalSection = document.getElementById('sec-05');
+      if (evalSection.classList.contains('active')) {
+        // Dejar que el navegador maneje la impresión (las reglas CSS @media print hacen el trabajo)
+        // No prevenimos default, solo mostramos toast informativo
+        setTimeout(() => {
+          showToast('Modo impresión: solo se imprimirá la ficha de evaluación', 'fa-print', 'var(--blue)');
+        }, 100);
+      }
+    }
+  });
+</script>
+</body>
+</html>
